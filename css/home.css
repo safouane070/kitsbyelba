@@ -95,9 +95,11 @@
   .hero-copy{display:contents}
   .hero .hero-h1{order:1;padding:32px 28px 0}
   .hero-sub{order:2;padding:0 28px}
-  /* Het vierkante shirtcanvas is 56cqw breed en schaalt tot 1.1: reserveer
-     minstens die hoogte zodat het niet boven zijn eigen rij in de tekst loopt. */
-  .hero-kits{order:3;aspect-ratio:1.6/1;min-height:0;margin-top:10px}
+  /* De bovenste ~32% van elk shirtcanvas is transparant. Het vlak is daarom lager dan het canvas:
+     die lege strook valt achter de tekst (die erboven ligt, z-index), zodat er geen gat van
+     100–220px tussen tekst en shirts zit. */
+  .hero-kits{order:3;aspect-ratio:2.3/1;min-height:0;margin-top:10px}
+  .hero .hero-h1,.hero-sub{position:relative;z-index:10}
   .hero-kit{--y:0cqw}
   .hero .hero-btns{order:4;padding:26px 28px 32px}
   .hero-kit{left:50%}
