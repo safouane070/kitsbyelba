@@ -16,9 +16,9 @@ try {
     require_once __DIR__ . '/schema_products.php';
     ensure_products_kits_path_column($pdo);
     $select = $isDetail
-        ? "id, name, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad,
+        ? "id, name, kit_group, variant_label, print_mode, custom_print_price, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad,
            kits_path, description, fit_info, size_advice, material_info, shipping_info, returns_info, personalization_policy, care_instructions"
-        : "id, name, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad";
+        : "id, name, kit_group, variant_label, print_mode, custom_print_price, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad";
     $rows = $pdo->query(
         "SELECT {$select} FROM products WHERE active = 1 ORDER BY sort_order, id"
     )->fetchAll(PDO::FETCH_ASSOC);

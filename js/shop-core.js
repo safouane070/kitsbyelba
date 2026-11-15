@@ -1,3 +1,4 @@
+let kbeCouponRevision = 0;
 /* shop-core.js — gedeelde, byte-identieke functies uit index.html + shop.html.
    Gegenereerd door dedup (finding A). Page-specifieke/divergerende functies blijven inline. */
 // Niets gevonden? Geen doodlopende weg: stuur de klant naar WhatsApp.
@@ -128,7 +129,7 @@ function renderNavSearchSuggestions(queryRaw) {
         <div class="nav-search-item-name">${esc(p.name || '')}</div>
         <div class="nav-search-item-meta">${esc(p.league || '')}</div>
       </div>
-      <div class="nav-search-item-price">${eur(Number(p.price || 0))}</div>
+      <div class="nav-search-item-price">${eur(kitStartingPrice(p, CONFIG.customPrintingPrice ?? 5))}</div>
     </button>`;
   }).join('');
   box.querySelectorAll('.nav-search-chip').forEach((btn) => {
@@ -153,7 +154,8 @@ function linePrintingExtraForCart(i) {
   if ((i.printing_option || 'none') !== 'custom') return 0;
   const pn = String(i.print_name || '').trim();
   const num = String(i.print_number || '').trim();
-  return pn || num ? unitPrintingExtra() : 0;
+  const p = PRODUCTS.find(p => Number(p.id) === Number(i.id));
+  return pn || num ? kitPrintFee(p, unitPrintingExtra()) : 0;
 }
 
 function lineBadgeExtraForCart(i) {
@@ -167,7 +169,7 @@ function recalcCartPrintingPrices() {
   cart.forEach(i => {
     const p = PRODUCTS.find(x => x.id === i.id);
     if (!p) return;
-    const expected = Number(p.price) + linePrintingExtraForCart(i) + lineBadgeExtraForCart(i);
+    const expected = versionPrice(p, i.version || 'fan') + linePrintingExtraForCart(i) + lineBadgeExtraForCart(i);
     if (Math.abs(Number(i.price) - expected) > 0.005) {
       i.price = expected;
       changed = true;
@@ -189,6 +191,7 @@ function productImgSrc(file) {
   let s = String(file).trim().replace(/\\/g, '/').replace(/^\/+/, '');
   if (/^https?:\/\//i.test(s)) return s;
   const enc = (seg) => encodeURIComponent(seg);
+  if (s.toLowerCase().startsWith('kits/')) return s.split('/').map(enc).join('/');
   const prefix = 'uploads/products/';
   while (s.toLowerCase().startsWith(prefix)) {
     s = s.slice(prefix.length);
@@ -213,54 +216,6 @@ function thumbErr(el) {
   const full = el.getAttribute('data-full') || '';
   if (full && !el.dataset.fb) { el.dataset.fb = '1'; el.src = full; return; }
   el.style.display = 'none';
-}
-
-function getPublicSiteBase() {
-  const fromCfg = (CONFIG.publicSiteUrl || '').trim().replace(/\/$/, '');
-  if (fromCfg) return fromCfg;
-  try {
-    const { origin, pathname } = window.location;
-    let p = pathname;
-    if (/\.html?$/i.test(p)) p = p.replace(/\/[^/]+$/, '');
-    if (p.length > 1) p = p.replace(/\/$/, '');
-    return origin + (p || '');
-  } catch (_) {
-    return '';
-  }
-}
-
-function primaryImageFileForCartLine(line) {
-  const f = line.image || line.image2 || line.image3;
-  if (f) return f;
-  const p = PRODUCTS.find(x => x.id === line.id);
-  return p ? (p.image || p.image2 || p.image3) : '';
-}
-
-function absoluteProductImgUrl(file) {
-  const rel = productImgSrc(file);
-  if (!rel) return '';
-  if (/^https?:\/\//i.test(rel)) return rel;
-  const base = getPublicSiteBase().replace(/\/$/, '');
-  if (!base) return '';
-  return base + '/' + rel.replace(/^\//, '');
-}
-
-function kbeEnsureEmailjsInit(pk) {
-  pk = typeof pk === 'string' ? pk.trim() : pk;
-  if (!pk) return;
-  let n = 0;
-  (function tick() {
-    if (typeof emailjs !== 'undefined') {
-      try { emailjs.init({ publicKey: pk }); } catch (_) {}
-      return;
-    }
-    if (++n < 150) setTimeout(tick, 20);
-  })();
-}
-
-function kbeEmailJsSendOpts() {
-  const pk = (typeof CONFIG !== 'undefined' && CONFIG.emailjsPk) ? String(CONFIG.emailjsPk).trim() : '';
-  return pk ? { publicKey: pk } : {};
 }
 
 function persistCartState() {
@@ -316,9 +271,9 @@ function detectKitVariant(p) {
   const path = String(p.kits_path || '').toLowerCase().replace(/\\/g, '/');
   const s = h + ' | ' + path;
   if (/\bgoalkeeper\b|\bgoalie\b|\bgk\b|(?:^|[\\/])gk(?:[\\/]|$)|keeper kit|keeper shirt/.test(s)) return 'goalkeeper';
-  if (/\bthird\b|\b3rd\b|(?:^|[\\/])third(?:[\\/]|$)|\bthird kit\b/.test(s)) return 'third';
-  if (/\baway\b|(?:^|[\\/])away(?:[\\/]|$)|\baway kit\b/.test(s)) return 'away';
-  if (/\bhome\b|(?:^|[\\/])home(?:[\\/]|$)|\bhome kit\b/.test(s)) return 'home';
+  if (/\bthird\b|\b3rd\b|\bderde(?:tenue|shirt)?\b|(?:^|[\\/])third(?:[\\/]|$)|\bthird kit\b/.test(s)) return 'third';
+  if (/\baway\b|\buit(?:tenue|shirt)?\b|(?:^|[\\/])away(?:[\\/]|$)|\baway kit\b/.test(s)) return 'away';
+  if (/\bhome\b|\bthuis(?:tenue|shirt)?\b|(?:^|[\\/])home(?:[\\/]|$)|\bhome kit\b/.test(s)) return 'home';
   return 'other';
 }
 
@@ -328,21 +283,9 @@ function detectKitVariant(p) {
 function updateShopVoorraadLede() {
   const el = document.getElementById('shopVoorraadLede');
   if (!el) return;
-  if (currentVoorraadFilter === 'in_stock') {
-    el.hidden = false;
-    el.className = 'shop-voorraad-lede';
-    el.innerHTML = '<div class="shop-voorraad-inner"><span class="shop-voorraad-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3a3d38" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg></span><div><p class="shop-voorraad-lede-p"><strong>Op voorraad</strong> — wat je hier ziet hebben we nu liggen. <strong>Levering 1–2 werkdagen</strong> (kan per week wisselen).</p>' +
-      '<p class="shop-voorraad-lede-sub">Geen voorraad elders op de site: <strong>7–12 werkdagen</strong>. Filter “Niet op voorraad” of “Voorraad — alle” toont de rest.</p></div></div>';
-  } else if (currentVoorraadFilter === 'out_of_stock') {
-    el.hidden = false;
-    el.className = 'shop-voorraad-lede shop-voorraad-lede--out';
-    el.innerHTML = '<div class="shop-voorraad-inner"><span class="shop-voorraad-ico" aria-hidden="true">⏳</span><div><p class="shop-voorraad-lede-p"><strong>Niet op voorraad</strong> — <strong>7–12 werkdagen</strong> levering.</p>' +
-      '<p class="shop-voorraad-lede-sub">Wel snel? Ga naar tab of filter <strong>Alleen op voorraad</strong> — daar geldt <strong>1–2 werkdagen</strong>.</p></div></div>';
-  } else {
-    el.hidden = true;
-    el.className = 'shop-voorraad-lede';
-    el.innerHTML = '';
-  }
+  el.hidden = currentVoorraadFilter !== 'in_stock';
+  el.className = 'kit-stock-guide';
+  el.textContent = 'Direct leverbaar: kies een speler en bekijk welke maten klaar liggen. Levering 1–2 werkdagen.';
 }
 
 function buildNoResultsActions() {
@@ -648,16 +591,13 @@ function rmItem(i) {
 }
 
 function removeAppliedCoupon() {
+  kbeCouponRevision++;
   appliedCoupon = null;
   persistCouponState();
   const cartIn = document.getElementById('cartCouponInput');
   if (cartIn) { cartIn.value = ''; cartIn.disabled = false; }
-  const modalIn = document.getElementById('couponInput');
-  if (modalIn) { modalIn.value = ''; modalIn.disabled = false; }
   const cfb = document.getElementById('cartCouponFeedback');
   if (cfb) { cfb.className = 'cart-coupon-feedback'; cfb.textContent = ''; }
-  const mfb = document.getElementById('couponFeedback');
-  if (mfb) { mfb.className = 'coupon-feedback'; mfb.textContent = ''; }
   renderCart();
   updateModalRecap();
 }
@@ -689,35 +629,13 @@ function prefillCheckoutFromProfile() {
 
 function openModal() {
   closeCart();
-  const cIn = document.getElementById('couponInput');
-  if (cIn) {
-    cIn.disabled = false;
-    cIn.value = appliedCoupon ? appliedCoupon.code : '';
-  }
   updateModalRecap();
-  renderUpsell();
   document.getElementById('mbg').classList.add('on');
   prefillCheckoutFromProfile();
 }
 
 function updateModalRecap() {
-  const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = calcDiscount(sub);
-  const discountedSub = sub - discount;
-  // Free shipping is based on the pre-discount product subtotal (see kits_shipping_for).
-  const ship = sub >= CONFIG.freeShippingFrom ? 0 : CONFIG.shippingCost;
-  const total = discountedSub + ship;
-
-  let html = `<p class="mrecap-lbl">Overzicht bestelling</p>`;
-  cart.forEach(i => {
-    html += `<div class="mrecap-row"><span>${i.qty}× ${i.name} (${i.version==='player' ? 'Player · ' : ''}${i.size}${i.printing_option==='custom' ? ' · ' + (i.print_name||'') + (i.print_number ? ' #' + i.print_number : '') + (i.print_badges ? ' · ' + i.print_badges : '') : ''})</span><span>${eur((i.price * i.qty))}</span></div>`;
-  });
-  if (discount > 0) {
-    html += `<div class="mrecap-row discount"><span>Korting (${appliedCoupon.type === 'percent' ? appliedCoupon.value + '%' : eur(Number(appliedCoupon.value))})</span><span>-${eur(discount)}</span></div>`;
-  }
-  html += `<div class="mrecap-row"><span>Verzending</span><span>${ship === 0 ? 'GRATIS' : eur(ship)}</span></div>`;
-  html += `<div class="mrecap-tot"><span>Totaal</span><span>${eur(total)}</span></div>`;
-  document.getElementById('mrecap').innerHTML = html;
+  document.getElementById('mrecap').innerHTML = kbeCheckoutSummaryHtml(cart, CONFIG, appliedCoupon);
 }
 
 function closeModal() {
@@ -742,7 +660,7 @@ function renderUpsell() {
       </div>
       <div class="upsell-info">
         <p class="upsell-name">${esc(p.name)}</p>
-        <p class="upsell-price">${eur(p.price)}</p>
+        <p class="upsell-price">${eur(kitStartingPrice(p, CONFIG.customPrintingPrice ?? 5))}</p>
       </div>
     </div>`).join('');
 }
@@ -782,26 +700,7 @@ function showToast(msg, type) {
   showToast._t = setTimeout(() => t.classList.remove('on'), 2800);
 }
 
-function initKbeNavToggleAria() {
-  const cb = document.getElementById('kbeNavToggle');
-  const ham = document.getElementById('ham');
-  const nav = document.getElementById('navLinks');
-  if (!cb || !ham || !nav) return;
-  const sync = () => ham.setAttribute('aria-expanded', cb.checked ? 'true' : 'false');
-  cb.addEventListener('change', sync);
-  // role="button" op het label: ook met Enter/spatie te bedienen
-  ham.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cb.checked = !cb.checked; sync(); } });
-  nav.querySelectorAll('a').forEach((a) => {
-    a.addEventListener('click', () => {
-      cb.checked = false;
-      sync();
-    });
-  });
-  // Escape sluit het menu; zoeken roept kbeCloseNav() aan zodat menu + zoekvenster nooit samen open staan
-  window.kbeCloseNav = () => { if (cb.checked) { cb.checked = false; sync(); } };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cb.checked) { window.kbeCloseNav(); ham.focus(); } });
-  sync();
-}
+function initKbeNavToggleAria() { if (window.kbeInitMenu) window.kbeInitMenu(); }
 
 function getCheckoutCountry() {
   const el = document.getElementById('fCountry');
@@ -883,7 +782,7 @@ function addToCart(p, sz) {
     (i.print_number || '') === print_number &&
     (i.print_badges || '') === print_badges
   );
-  const currentQty = existingLine ? Number(existingLine.qty || 0) : 0;
+  const currentQty = kitCartQtyUsed(p, sz, currentVersion, cart);
   const maxForSize = maxQtyForProductSize(p, sz, currentVersion);
   if (currentQty + 1 > maxForSize) {
     showToast('⚠️ Onvoldoende voorraad voor deze maat (' + maxForSize + ' beschikbaar)');
@@ -911,25 +810,25 @@ function addToCart(p, sz) {
 function renderCart() {
   const body = document.getElementById('cbody');
   const foot = document.getElementById('cfoot');
+  const cartDetails = document.getElementById('cartDetails');
+  if (cartDetails) cartDetails.hidden = !cart.length;
+  const cartDisclosure = document.getElementById('cartCouponDetails');
+  if (cartDisclosure && appliedCoupon) cartDisclosure.open = true;
+  document.getElementById('cartTitle').textContent = 'Winkelwagen · ' + cart.reduce((sum, item) => sum + Number(item.qty || 1), 0);
   if (!cart.length) {
-    body.innerHTML = `<div class="cempty"><div class="cempty-ico" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="13" rx="2"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg></div><p>Je winkelwagen is leeg.<br>Voeg tenues toe om te starten.</p><button type="button" class="cart-empty-cta" onclick="closeCart()">Terug naar winkelen</button></div>`;
+    body.innerHTML = kbeCartEmptyHtml('closeCart');
     foot.style.display = 'none';
     return;
   }
   foot.style.display = 'flex'; // kolom: bestelknop direct onder het totaal (zie .cfoot in responsive-global)
 
-  const sub = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = calcDiscount(sub);
-  const discountedSub = sub - discount;
-  // Free shipping is based on the pre-discount product subtotal (see kits_shipping_for).
-  const ship = sub >= CONFIG.freeShippingFrom ? 0 : CONFIG.shippingCost;
-  const total = discountedSub + ship;
+  const {subtotal:sub, discount, shipping:ship, total} = kbeCartTotals(cart, CONFIG, appliedCoupon);
   const remaining = Math.max(0, CONFIG.freeShippingFrom - sub);
   const progress = Math.min(100, (sub / CONFIG.freeShippingFrom) * 100);
   const cartCouponInput = document.getElementById('cartCouponInput');
   const cartCouponFeedback = document.getElementById('cartCouponFeedback');
   if (cartCouponInput) {
-    cartCouponInput.value = appliedCoupon ? appliedCoupon.code : '';
+    if (appliedCoupon && !cartCouponInput.value) cartCouponInput.value = appliedCoupon.code;
     cartCouponInput.disabled = false;
   }
   const cartRm = document.getElementById('cartCouponRemoveBtn');
@@ -938,7 +837,7 @@ function renderCart() {
     if (appliedCoupon) {
       cartCouponFeedback.className = 'cart-coupon-feedback ok';
       cartCouponFeedback.textContent = couponAppliedLabel(appliedCoupon);
-    } else {
+    } else if (cartCouponFeedback.className !== 'cart-coupon-feedback err') {
       cartCouponFeedback.className = 'cart-coupon-feedback';
       cartCouponFeedback.textContent = '';
     }
@@ -953,53 +852,7 @@ function renderCart() {
     : `<div class="ship-free-msg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><path d="M20 6L9 17l-5-5"></path></svg>Gratis verzending bereikt</div>`;
 
   // Cart items — thumbnail + title link to product page for quick return to that kit
-  body.innerHTML = cart.map((item, i) => {
-    const cslug = getCartItemSlug(item);
-    const phref = cslug ? `product.php?slug=${encodeURIComponent(cslug)}` : '';
-    const thumbInner = (item.image || item.image2 || item.image3)
-      ? `<img src="${productThumbSrc(item.image || item.image2 || item.image3)}" data-full="${productImgSrc(item.image || item.image2 || item.image3)}" alt="${esc(item.name)}" loading="lazy" decoding="async" onerror="thumbErr(this)">`
-      : '<span class="citem-noimg" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#9a9d95" stroke-width="1.3" stroke-linejoin="round"><path d="M4 4l4-2 4 2 4-2 4 2v4l-3 1v11H7V9L4 8z"></path></svg></span>';
-    const thumbBlock = cslug
-      ? `<a class="citem-img citem-thumb-link" href="${phref}" title="Product bekijken">${thumbInner}</a>`
-      : `<div class="citem-img">${thumbInner}</div>`;
-    const nameBlock = cslug
-      ? `<a class="citem-name citem-name-link" href="${phref}" title="Product bekijken">${esc(item.name)}</a>`
-      : `<p class="citem-name">${esc(item.name)}</p>`;
-    const viewLink = cslug
-      ? `<a class="citem-view-link" href="${phref}">Product bekijken</a>`
-      : '';
-    // Maat-dropdown mag ALLEEN maten tonen die echt op voorraad zijn voor dit product/versie
-    // (voorheen stonden alle 8 maten hardcoded → je kon een uitverkochte maat kiezen en dan
-    //  werd de regel gewist). De huidige maat blijft altijd in de lijst.
-    const cp = PRODUCTS.find(x => x.id === item.id);
-    const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL'];
-    const cartSizeOpts = (cp
-      ? sizeOrder.filter(s => s === item.size || maxQtyForProductSize(cp, s, item.version) > 0)
-      : sizeOrder
-    ).map(s => `<option value="${s}" ${item.size === s ? 'selected' : ''}>${s}</option>`).join('');
-    return `
-    <div class="citem">
-      ${thumbBlock}
-      <div class="citem-info">
-        ${nameBlock}
-        ${viewLink}
-        <p class="citem-meta">Maat:</p>
-        <select class="citem-size-select" data-cart-index="${i}" onchange="setCartItemSize(${i}, this.value)">
-          ${cartSizeOpts}
-        </select>
-        <p class="citem-meta" style="margin-top:8px">${item.version==='player' ? 'Player · ' : ''}${esc(item.league)}${item.season ? ' · ' + esc(item.season) : ''}${item.printing_option==='custom' ? ' · ' + esc(item.print_name||'') + (item.print_number ? ' #' + esc(item.print_number) : '') : ''}</p>
-        <div class="citem-row">
-          <div class="qrow">
-            <button type="button" class="qbtn" data-cart-index="${i}" data-cart-delta="-1" onclick="chQ(${i},-1)" aria-label="Aantal verlagen">−</button>
-            <span class="qval">${item.qty}</span>
-            <button type="button" class="qbtn" data-cart-index="${i}" data-cart-delta="1" onclick="chQ(${i},1)" aria-label="Aantal verhogen">+</button>
-          </div>
-          <span class="citem-price">${eur((item.price * item.qty))}</span>
-        </div>
-        <button type="button" class="crm" data-cart-remove="${i}" onclick="rmItem(${i})">Verwijderen</button>
-      </div>
-    </div>`;
-  }).join('');
+  body.innerHTML = kbeCartLinesHtml(cart, PRODUCTS, {image:productImgSrc, quantity:'chQ', size:'setCartItemSize', remove:'rmItem'});
 
   // Totals
   document.getElementById('tSub').textContent = eur(sub);
@@ -1011,7 +864,7 @@ function renderCart() {
   } else {
     discRow.style.display = 'none';
   }
-  document.getElementById('tShip').textContent = ship === 0 ? 'GRATIS' : eur(ship);
+  document.getElementById('tShip').textContent = ship === 0 ? 'Gratis' : eur(ship);
   document.getElementById('tTot').textContent = eur(total);
 }
 
@@ -1026,7 +879,7 @@ function mergeCartItem(line) {
     (i.print_badges || '') === (line.print_badges || '')
   );
   const p = PRODUCTS.find(x => x.id === line.id);
-  const max = p ? maxQtyForProductSize(p, line.size, line.version) : Math.max(0, Math.floor(Number(line.stock) || 0));
+  const max = p ? Math.max(0, maxQtyForProductSize(p, line.size, line.version) - kitCartQtyUsed(p, line.size, line.version, cart, ex)) : Math.max(0, Math.floor(Number(line.stock) || 0));
   const add = Number(line.qty || 1);
   if (ex) {
     ex.qty = Math.min(max, Number(ex.qty || 0) + add);
@@ -1043,7 +896,7 @@ function clampCartToStock() {
     const item = cart[i];
     const p = PRODUCTS.find(x => x.id === item.id);
     if (!p) continue;
-    const max = maxQtyForProductSize(p, item.size, item.version);
+    const max = Math.max(0, maxQtyForProductSize(p, item.size, item.version) - kitCartQtyUsed(p, item.size, item.version, cart, item));
     if (item.qty > max) {
       item.qty = max;
       changed = true;
@@ -1059,15 +912,16 @@ function clampCartToStock() {
 function getMaxQtyForCartItem(item) {
   const p = PRODUCTS.find(x => x.id === item.id);
   if (!p) return Math.max(0, Math.floor(Number(item.stock) || 0));
-  return maxQtyForProductSize(p, item.size, item.version);
+  return Math.max(0, maxQtyForProductSize(p, item.size, item.version) - kitCartQtyUsed(p, item.size, item.version, cart, item));
 }
 
 function maxQtyForProductSize(p, sizeStr, version) {
   if (!p || !sizeStr) return 0;
   const ver = version || 'fan';
   const ss = versionStockSizes(p, ver);
-  if (ss && Object.prototype.hasOwnProperty.call(ss, sizeStr)) {
-    return Math.max(0, Math.floor(Number(ss[sizeStr]) || 0));
+  if (ss && typeof ss === 'object') {
+    const sizes = sizeStr === 'XXL' || sizeStr === '2XL' ? ['XXL','2XL'] : [sizeStr];
+    return sizes.reduce((sum, size) => sum + Math.max(0, Math.floor(Number(ss[size]) || 0)), 0);
   }
   if (ver === 'player') return 0;
   return Math.max(0, Math.floor(Number(p.stock) || 0));
@@ -1094,16 +948,6 @@ function productHasSellableStock(p, version) {
 // Spelersshirts heten "Portugal Thuistenue WK 2026 Ronaldo #7": tenue | speler | nummer.
 // De speler staat na het laatste tenue-woord (jaar/seizoen/thuis/uit/kleur…).
 // ponytail: woordenlijst-heuristiek; nieuwe tenue-woorden (bv. "Derde") hier toevoegen, anders valt de speler in de tenue-regel.
-const KIT_WORD = /^(\d{4}|\d{2}\/\d{2}|thuistenue|uittenue|derdetenue|zomertenue|zomershirt|kit|special|roze|beige|wit|zwart|donkerblauw|blauw|rood|groen|geel)$/i;
-function splitPlayerName(name) {
-  const m = String(name || '').match(/^(.*\S)\s*#\s*(\d{1,2})\s*$/);
-  if (!m) return { kit: String(name || ''), player: '', num: '' };
-  const w = m[1].split(/\s+/);
-  let i = w.length - 1;
-  while (i > 0 && !KIT_WORD.test(w[i])) i--;
-  if (i <= 0 || i === w.length - 1) return { kit: m[1], player: '', num: m[2] };
-  return { kit: w.slice(0, i + 1).join(' '), player: w.slice(i + 1).join(' '), num: m[2] };
-}
 // Rugbedrukking op de productfoto (nummer + naam), decoratief: de volle naam staat in alt/link.
 const kitPrintHtml = s => s.num ? `<span class="kit-print" aria-hidden="true"><b>${esc(s.num)}</b>${esc(s.player)}</span>` : '';
 
@@ -1124,14 +968,14 @@ function calcDiscount(subtotal) {
 function couponAppliedLabel(c) {
   if (!c) return '';
   const bit = c.type === 'percent' ? c.value + '%' : eur(Number(c.value)).replace(/,00$/, '');
-  return '✓ Kortingscode toegepast — ' + bit + ' korting';
+  return 'Kortingscode toegepast — ' + bit + ' korting';
 }
 
 function setCartItemSize(i, size) {
   if (!cart[i]) return;
   const p = PRODUCTS.find(x => x.id === cart[i].id);
   if (p) {
-    const max = maxQtyForProductSize(p, size, cart[i].version);
+    const max = Math.max(0, maxQtyForProductSize(p, size, cart[i].version) - kitCartQtyUsed(p, size, cart[i].version, cart, cart[i]));
     if (max <= 0) {
       // Zou niet mogen (dropdown toont alleen voorraad-maten), maar NOOIT stil de regel wissen:
       // laat de keuze terugspringen naar de huidige maat.
@@ -1224,8 +1068,8 @@ function showConfirm(orderId, email, total, ship, items, discount, waUrl, emailO
       : '';
     html += `<div class="cord-item">
       <div class="cord-item-name">
-        ${i.qty > 1 ? '<strong>' + i.qty + '×</strong> ' : ''}${i.name}
-        <small>${i.version==='player'?'Player · ':''}Maat: ${i.size}${print ? ' · ' + print : ''}</small>
+        ${i.qty > 1 ? '<strong>' + Number(i.qty) + '×</strong> ' : ''}${esc(i.name)}
+        <small>${i.version==='player'?'Player · ':''}Maat: ${esc(i.size)}${print ? ' · ' + esc(print) : ''}</small>
       </div>
       <span style="white-space:nowrap;font-weight:600">${eur((i.price * i.qty))}</span>
     </div>`;
@@ -1270,7 +1114,7 @@ function getProductSearchScore(p, queryRaw, loose = false) {
   const q = searchAliases(normalizeSearchText(queryRaw));
   if (!q) return 0;
 
-  const name = normalizeSearchText(p.name || '');
+  const name = normalizeSearchText([p.name, p.kit_group, p.variant_label].filter(Boolean).join(' '));
   const league = normalizeSearchText(p.league || '');
   const cat = normalizeSearchText(p.cat || '');
   const path = normalizeSearchText(String(p.kits_path || '').replace(/\\/g, '/'));
@@ -1423,98 +1267,8 @@ function fillBadgeSelect(p) {
   if (wrap) wrap.hidden = options.length === 1;
 }
 
-function openDetail(id, updateUrl = true) {
-  const p = PRODUCTS.find(p => p.id === id);
-  if (!p) return;
-  currentDetailId = id;
-  currentSz = null; // always reset — no default size
-  currentVersion = (!productHasSellableStock(p, 'fan') && productHasPlayer(p)) ? 'player' : 'fan';
-
-  // Reset printing option (drawer)
-  currentPrinting = 'none';
-  document.getElementById('print-none-btn').classList.add('on');
-  document.getElementById('print-custom-btn').classList.remove('on');
-  document.getElementById('printFields').style.display = 'none';
-  document.getElementById('printName').value = '';
-  document.getElementById('printNumber').value = '';
-  fillBadgeSelect(p);
-
-  // Gallery (up to 3 images)
-  currentDetailEmoji = p.emoji || '👕';
-  const imgs = [p.image, p.image2, p.image3].filter(Boolean);
-  const dMainImg = document.getElementById('dMainImg');
-  const dThumbs = document.getElementById('dThumbs');
-  currentGalleryImages = imgs;
-  currentGalleryIndex = 0;
-  if (imgs.length) {
-    dThumbs.innerHTML = imgs.map((img, idx) => `
-      <div class="d-thumb${idx === 0 ? ' on' : ''}" onclick="setGalleryMainImageByIndex(${idx})">
-        <img src="${productImgSrc(img)}" alt="Galerij ${idx + 1}" onerror="this.style.display='none'">
-      </div>`).join('');
-    setGalleryMainImageByIndex(0);
-  } else {
-    dThumbs.innerHTML = '';
-    dMainImg.innerHTML = `
-      <button type="button" class="d-arrow prev" id="dPrevBtn" onclick="goGallery(-1)" aria-label="Vorige afbeelding" disabled>‹</button>
-      <span class="d-noimg" aria-hidden="true"><svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#c3c6bd" stroke-width="1.1" stroke-linejoin="round"><path d="M4 4l4-2 4 2 4-2 4 2v4l-3 1v11H7V9L4 8z"></path></svg></span>
-      <button type="button" class="d-arrow next" id="dNextBtn" onclick="goGallery(1)" aria-label="Volgende afbeelding" disabled>›</button>`;
-    updateGalleryArrows();
-  }
-
-  document.getElementById('dLeague').textContent = p.league;
-  document.getElementById('dName').textContent = p.name;
-  document.getElementById('dDesc').textContent = (p.description && p.description.trim())
-    ? p.description
-    : 'Licht, ademend polyester. Zelfde design als op het veld. Wasbaar op 30°C.';
-
-  document.getElementById('dPrice').textContent = eur(versionPrice(p, currentVersion));
-  document.getElementById('dPolicy').innerHTML = getDrawerPolicyHTML();
-  renderDrawerVersion(p);
-
-  const vss = versionStockSizes(p, currentVersion);
-  const vUnits = vss ? Object.values(vss).reduce((a, q) => a + Math.max(0, Number(q) || 0), 0) : (currentVersion === 'player' ? 0 : Number(p.stock || 0));
-  const stock = getStockState(vUnits);
-  const stockMsg = document.getElementById('dStockMsg');
-  stockMsg.className = 'stock-msg ' + stock.key;
-  stockMsg.textContent = stock.label;
-
-  // Voorraad info
-  const voorraadEl = document.getElementById('dVoorraadText');
-  if (voorraadEl) {
-    voorraadEl.textContent = productInVoorraad(p)
-      ? 'Op voorraad: levering binnen 1–2 werkdagen'
-      : 'Niet op voorraad: 7–12 werkdagen';
-  }
-
-  // Geen seizoenkeuze meer: het seizoen staat al in de productnaam (bv. "WK 26/27").
-  // De oude vaste 23/24–25/26-keuze zette ongevraagd "25/26" in de WhatsApp-bestelling.
-  currentSeason = null;
-
-  // Reset sizes — no pre-selection
-  document.querySelectorAll('.sz-row .sz').forEach(b => b.classList.remove('on'));
-  markDrawerSizes(p);
-
-  const kjd = document.getElementById('kidsJerseyDrawerChart');
-  if (kjd) kjd.hidden = detectProductType(p) !== 'kids';
-
-  // Reset add button to disabled
-  const addBtn = document.getElementById('dAddBtn');
-  const soldOut = !productHasSellableStock(p, currentVersion);
-  addBtn.disabled = soldOut;
-  addBtn.textContent = soldOut ? 'Niet op voorraad' : 'Kies eerst een maat';
-
-  // Show hint
-  const hint = document.getElementById('szHint');
-  hint.textContent = 'Kies een maat om verder te gaan';
-  hint.className = 'sz-hint';
-
-  document.getElementById('dbg').classList.add('on');
-  document.getElementById('drawer').classList.add('on');
-  if (updateUrl) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('product', getProductShareParam(p));
-    window.history.replaceState({}, '', url.toString());
-  }
+function openDetail(id) {
+  goToProductPage(id);
 }
 
 function versionPrice(p, version) {
@@ -1529,19 +1283,9 @@ function productHasPlayer(p) {
   return !!(ps && typeof ps === 'object' && Object.values(ps).some(q => Number(q) > 0));
 }
 
-function productHasSize(p, sizeKey) {
+function productHasSize(p, sizeKey, version = 'all') {
   if (!p || !sizeKey || sizeKey === 'all') return true;
-  const ss = p.stock_sizes;
-  if (ss && typeof ss === 'object') {
-    if (sizeKey === 'XXL' || sizeKey === '2XL') {
-      return Number(ss.XXL || 0) + Number(ss['2XL'] || 0) > 0;
-    }
-    if (Object.prototype.hasOwnProperty.call(ss, sizeKey)) {
-      return Number(ss[sizeKey] || 0) > 0;
-    }
-  }
-  const hay = `${p.name || ''} ${p.description || ''}`.toUpperCase();
-  return new RegExp(`\\b${sizeKey}\\b`).test(hay);
+  return kitAvailableSizes([p], version).includes(sizeKey === '2XL' ? 'XXL' : sizeKey);
 }
 
 function versionStockSizes(p, version) {
@@ -1555,33 +1299,6 @@ function versionStockSizes(p, version) {
   return (p.stock_sizes && typeof p.stock_sizes === 'object') ? p.stock_sizes : null;
 }
 
-async function applyCoupon() {
-  const input = document.getElementById('couponInput');
-  const feedback = document.getElementById('couponFeedback');
-  const code = input.value.trim();
-
-  if (!code) { feedback.className = 'coupon-feedback err'; feedback.textContent = 'Voer een kortingscode in.'; return; }
-
-  feedback.className = 'coupon-feedback';
-  feedback.textContent = 'Even geduld…';
-  const res = await validateCouponCode(code);
-  if (res.ok) {
-    appliedCoupon = { code: res.code, type: res.type, value: Number(res.value) };
-    persistCouponState();
-    feedback.className = 'coupon-feedback ok';
-    feedback.textContent = couponAppliedLabel(appliedCoupon);
-    input.value = res.code;
-    renderCart();
-    updateModalRecap();
-  } else {
-    appliedCoupon = null;
-    persistCouponState();
-    feedback.className = 'coupon-feedback err';
-    feedback.textContent = '✗ ' + (res.error === 'network' ? 'Kon code niet controleren.' : (res.error || 'Ongeldige kortingscode.'));
-    renderCart();
-  }
-}
-
 async function applyCouponFromCart() {
   const input = document.getElementById('cartCouponInput');
   const feedback = document.getElementById('cartCouponFeedback');
@@ -1593,7 +1310,9 @@ async function applyCouponFromCart() {
   }
   feedback.className = 'cart-coupon-feedback';
   feedback.textContent = 'Even geduld…';
+  const revision = ++kbeCouponRevision;
   const res = await validateCouponCode(code);
+  if (revision !== kbeCouponRevision) return;
   if (res.ok) {
     appliedCoupon = { code: res.code, type: res.type, value: Number(res.value) };
     persistCouponState();
@@ -1620,6 +1339,7 @@ async function ensureCheckoutCsrf() {
 }
 
 async function placeOrder() {
+  if (!kbeShowCheckoutErrors()) return;
   if (window.__checkoutOrderInFlight) return;
   const name   = document.getElementById('fName').value.trim();
   const phone  = document.getElementById('fPhone').value.trim();
@@ -1648,12 +1368,7 @@ async function placeOrder() {
     return;
   }
 
-  const sub      = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  const discount = calcDiscount(sub);
-  const discSub  = sub - discount;
-  // Free shipping is based on the pre-discount product subtotal (see kits_shipping_for).
-  const ship     = sub >= CONFIG.freeShippingFrom ? 0 : CONFIG.shippingCost;
-  const total    = discSub + ship;
+  const {subtotal:sub, discount, shipping:ship, total} = kbeCartTotals(cart, CONFIG, appliedCoupon);
 
   const btn = document.getElementById('msub');
   const btnSvg = `<svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Verstuur naar WhatsApp`;
@@ -1737,52 +1452,6 @@ async function placeOrder() {
   if (verDiscount > 0) msg += `\nKorting (${orderRes.coupon_applied?.toUpperCase() || 'code'}): -${eur(verDiscount)}`;
   msg += `\nVerzending: ${verShip === 0 ? 'GRATIS' : eur(verShip)}\n*Totaal: ${eur(verTotal)}*\n\n_Stuur een Tikkie. Bedankt!_`;
 
-  // Confirmation email (sent after WhatsApp opens — EmailJS must not block the WA redirect)
-  const itemsText = snap.map(i => {
-    const extra = i.printing_option==='custom'
-      ? ' · ' + (i.print_name||'') + (i.print_number ? ' #' + i.print_number : '') + (i.print_badges ? ' (' + i.print_badges + ')' : '')
-      : '';
-    return `${i.qty}x ${i.name} (${i.version==='player'?'Player · ':''}Maat: ${i.size}${extra}) — ${eur((i.price * i.qty))}`;
-  }).join('\n');
-  const ordersForEmail = snap.map(i => {
-    const extra = i.printing_option==='custom'
-      ? ' · ' + (i.print_name||'') + (i.print_number ? ' #' + i.print_number : '') + (i.print_badges ? ' (' + i.print_badges + ')' : '')
-      : '';
-    return {
-      name: i.name + ' (' + i.size + extra + ')',
-      units: i.qty,
-      price: (i.price * i.qty).toFixed(2),
-      image_url: absoluteProductImgUrl(primaryImageFileForCartLine(i)),
-      league: i.league || '',
-      size: i.size || '',
-    };
-  });
-  const emailSiteBase = getPublicSiteBase().replace(/\/$/, '');
-  const params = {
-    new_order: 1,
-    order_id: orderId,
-    email,
-    customer_name: name,
-    customer_email: email,
-    order_items: itemsText,
-    shipping_cost: verShip === 0 ? 'GRATIS' : eur(verShip),
-    order_total: eur(verTotal),
-    order_discount: verDiscount > 0 ? (eur(verDiscount)) : '',
-    coupon_code: orderRes.coupon_applied || '',
-    customer_address: `${street}, ${zip} ${city}`,
-    customer_phone: phone,
-    customer_notes: notes || '',
-    orders: ordersForEmail,
-    cost: {
-      shipping: verShip === 0 ? 'GRATIS' : eur(verShip),
-      total: eur(verTotal),
-    },
-    order_date: new Date().toLocaleDateString('nl-NL', { day: '2-digit', month: 'short', year: 'numeric' }),
-    site_url: emailSiteBase,
-    logo_url: emailSiteBase ? (emailSiteBase + '/images/logo.png') : '',
-  };
-  const emailPayload = { ...params, to_email: email, to_name: name };
-
   const waUrl = 'https://wa.me/' + kbeWaDigits() + '?text=' + encodeURIComponent(msg);
   window.open(waUrl, '_blank');
 
@@ -1794,42 +1463,15 @@ async function placeOrder() {
   closeModal();
   showConfirm(orderId, email, verTotal, verShip, snap, verDiscount, waUrl, undefined);
 
-  const kbeOrderEmailFailMsg = (function () {
-    const h = orderRes && orderRes.order_email_hint;
-    if (h === 'emailjs_allow_nonbrowser') {
-      return 'Bestelling geplaatst. Geen mail: EmailJS → Account → Security → zet “Allow EmailJS API for non-browser applications” aan (nodig voor mail vanaf de server).';
-    }
-    if (h === 'emailjs_private_key') {
-      return 'Bestelling geplaatst. Geen mail: zet in .env KITS_EMAILJS_ACCESS_TOKEN (private key uit EmailJS Security), of schakel die verplichting uit.';
-    }
-    return 'Bestelling geplaatst! E-mail niet verstuurd — neem zonodig contact op via WhatsApp.';
-  })();
-
-  if (orderRes.order_email_sent) {
-    const el = document.getElementById('csub');
-    if (el && email) {
-      el.className = 'csub';
-      el.innerHTML = 'Bevestigingsmail naar <strong>' + esc(email) + '</strong> verstuurd. <strong>Verstuur je bestelling in WhatsApp</strong> — daarna krijg je een Tikkie om te betalen.';
-    }
-  } else if (typeof emailjs !== 'undefined' && CONFIG.emailjsPk && CONFIG.emailjsService && CONFIG.emailjsTemplate) {
-    emailjs.send(CONFIG.emailjsService, CONFIG.emailjsTemplate, emailPayload, kbeEmailJsSendOpts())
-      .then(() => {
-        const el = document.getElementById('csub');
-        if (!el || !email) return;
-        el.className = 'csub';
-        el.textContent = 'Bevestigingsmail verstuurd naar ' + email + '. Je ontvangt een Tikkie (meestal binnen 24 uur).';
-      })
-      .catch(() => {
-        const el = document.getElementById('csub');
-        if (!el || !email) return;
-        el.className = 'csub err';
-        el.textContent = kbeOrderEmailFailMsg;
-      });
-  } else {
-    const el = document.getElementById('csub');
-    if (el && email) {
-      el.className = 'csub err';
-      el.textContent = kbeOrderEmailFailMsg;
+  // Bevestigingsmail is al door de server verstuurd (place-order.php); hier alleen tonen hoe het ging.
+  const csub = document.getElementById('csub');
+  if (csub && email) {
+    if (orderRes.order_email_sent) {
+      csub.className = 'csub';
+      csub.innerHTML = 'Bevestigingsmail naar <strong>' + esc(email) + '</strong> verstuurd. <strong>Verstuur je bestelling in WhatsApp</strong> — daarna krijg je een Tikkie om te betalen.';
+    } else {
+      csub.className = 'csub err';
+      csub.textContent = 'Je bestelling is ontvangen, maar de bevestigingsmail kon niet worden verstuurd. Bewaar je bestelnummer en neem bij vragen contact op via WhatsApp.';
     }
   }
 

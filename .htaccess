@@ -17,7 +17,7 @@
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 
     # CSP: tighten further by moving inline JS to files and dropping 'unsafe-inline'
-    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob:; connect-src 'self' https://api.emailjs.com; upgrade-insecure-requests"
+    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self' https://wa.me; frame-ancestors 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https: blob:; connect-src 'self'; upgrade-insecure-requests"
 
     # Enforce HTTPS after first secure visit (enable preload only when fully ready)
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -25,6 +25,9 @@
 
 # Prevent directory listing
 Options -Indexes
+
+# Eigen 404 in huisstijl (anders toont de host een Engelse standaardpagina)
+ErrorDocument 404 /404.php
 
 # Run PHP inside the two static entry pages so they can reuse shared includes
 # (shared footer/nav). Scoped to ONLY these two files — every other .html stays
@@ -78,6 +81,7 @@ Options -Indexes
   RewriteRule ^includes(/|$) - [F,L]
   # Block HTTP access to CLI/maintenance scripts (run these from the shell only)
   RewriteRule ^tools(/|$) - [F,L]
+  RewriteRule ^tests(/|$) - [F,L]
   # Block version-control metadata (a served .git/ leaks full source + history)
   RewriteRule (^|/)\.(git|hg|svn)(/|$) - [F,L]
   # Block the ROOT config.php (holds DB creds) — but NOT api/config.php, which is

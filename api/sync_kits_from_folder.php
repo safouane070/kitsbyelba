@@ -115,8 +115,8 @@ foreach ($leafDirs as [$dir, $imageFiles]) {
 
     $kitsPathKey = kits_pathKeyFromRel(str_replace('\\', '/', $rel));
     $web1 = kits_webPath($rel, $imageFiles[0]);
-    $web2 = $imageFiles[1] ?? null;
-    $web3 = $imageFiles[2] ?? null;
+    $web2 = isset($imageFiles[1]) ? kits_webPath($rel, $imageFiles[1]) : null;
+    $web3 = isset($imageFiles[2]) ? kits_webPath($rel, $imageFiles[2]) : null;
 
     $emoji = ['premier' => '🔴', 'laliga' => '🔵', 'bundesliga' => '🟥', 'seriea' => '🖤', 'ligue1' => '🖤', 'eredivisie' => '🟠', 'national' => '🌍'][$lg['cat']] ?? '👕';
 

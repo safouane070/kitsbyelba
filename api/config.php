@@ -30,7 +30,4 @@ echo json_encode(array_merge([
     'customPrintingPrice' => (float)$cfg['custom_printing_price'],
     'badgeExtraPrice'     => (float)($cfg['badge_extra_price'] ?? 3),
     'publicSiteUrl'   => rtrim((string)($cfg['public_site_url'] ?? ''), '/'),
-    'emailjsPk'       => $cfg['emailjs_pk'],
-    'emailjsService'  => $cfg['emailjs_service_order'],
-    'emailjsTemplate' => $cfg['emailjs_template_order'],
 ], $promoDefaults));

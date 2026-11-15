@@ -1,51 +1,8 @@
 /**
  * Admin dashboard JS — verhuisd uit admin.php.
- * Server-injecties (CSRF_TOKEN, EmailJS-keys, productsCache, ...) staan als globals
+ * Server-injecties (CSRF_TOKEN, productsCache, ...) staan als globals
  * in een inline <script> in admin.php, vóór dit bestand geladen wordt.
  */
-/** Wacht op EmailJS (`defer` in head), roept init één keer aan — ook vlak vóór send() betrouwbaar. */
-function ensureEmailJsInitialized() {
-  return new Promise((resolve, reject) => {
-    if (!KBE_EMAILJS_PUBLIC_KEY) {
-      reject(new Error('Geen KITS_EMAILJS_PK in .env (EmailJS public key).'));
-      return;
-    }
-    let n = 0;
-    (function tick() {
-      if (typeof emailjs !== 'undefined') {
-        try {
-          if (!window.__kbeEmailJsInited) {
-            emailjs.init({ publicKey: KBE_EMAILJS_PUBLIC_KEY });
-            window.__kbeEmailJsInited = true;
-          }
-        } catch (e) {
-          reject(e);
-          return;
-        }
-        resolve();
-        return;
-      }
-      if (++n >= 150) {
-        reject(new Error('EmailJS-script niet geladen (netwerk of geblokkeerd).'));
-        return;
-      }
-      setTimeout(tick, 20);
-    })();
-  });
-}
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    ensureEmailJsInitialized().catch((e) => console.warn('[emailjs] vroege init', e));
-  });
-} else {
-  ensureEmailJsInitialized().catch((e) => console.warn('[emailjs] vroege init', e));
-}
-
-/** EmailJS v4: publicKey op elke send() — zelfde prioriteit als in de officiële docs; vangt init-races af. */
-function kbeEmailJsSendOpts() {
-  return KBE_EMAILJS_PUBLIC_KEY ? { publicKey: KBE_EMAILJS_PUBLIC_KEY } : {};
-}
-
 // ── UTILS ─────────────────────────────────────────────
 function api(action, body={}) {
   const payload = { ...body, action, csrf: CSRF_TOKEN };
@@ -77,7 +34,7 @@ function esc(v) {
     .replace(/'/g,'&#39;');
 }
 function jss(v) {
-  return JSON.stringify(String(v ?? ''));
+  return esc(JSON.stringify(String(v ?? '')));
 }
 /** Public storefront URL for a product (same slug as index.html / product.php). */
 function storeProductSlug(id, name) {
@@ -98,6 +55,7 @@ function productImgSrc(file) {
   let s = String(file).trim().replace(/\\/g, '/').replace(/^\/+/, '');
   if (/^https?:\/\//i.test(s)) return s;
   const enc = (seg) => encodeURIComponent(seg);
+  if (s.toLowerCase().startsWith('kits/')) return s.split('/').map(enc).join('/');
   const prefix = 'uploads/products/';
   while (s.toLowerCase().startsWith(prefix)) {
     s = s.slice(prefix.length);
@@ -133,7 +91,8 @@ function openAdminSidebar() {
   if (bd) bd.classList.add('on');
   document.body.classList.add('admin-sidebar-open');
   const btn = document.getElementById('adminMenuToggle');
-  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (btn) { btn.setAttribute('aria-expanded', 'true'); btn.setAttribute('aria-label','Navigatie sluiten'); }
+  if (side) { side.inert = false; side.querySelector('button')?.focus(); }
 }
 
 function closeAdminSidebar() {
@@ -143,7 +102,8 @@ function closeAdminSidebar() {
   if (bd) bd.classList.remove('on');
   document.body.classList.remove('admin-sidebar-open');
   const btn = document.getElementById('adminMenuToggle');
-  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label','Navigatie openen'); }
+  if (side) side.inert = window.innerWidth <= 1024;
 }
 
 function toggleAdminSidebar() {
@@ -187,92 +147,9 @@ function badge(status) {
   return `<span class="badge ${map[status]||''}">${esc(statusLabelNl(status))}</span>`;
 }
 
-function itemPrimaryImageSrc(item) {
-  const f = item.product_image || item.product_image2 || item.image || item.image2 || item.image3;
-  if (!f) return '';
-  const raw = String(f).trim();
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const base = (typeof EMAIL_PUBLIC_BASE === 'string' && EMAIL_PUBLIC_BASE) ? EMAIL_PUBLIC_BASE.replace(/\/$/, '') : '';
-  if (!base) return '';
-  const rel = productImgSrc(f);
-  return rel ? (base + '/' + rel) : '';
-}
-
-function orderItemsEmailText(items) {
-  return (items || []).map(i =>
-    `${i.quantity}× ${esc(i.name)} (${esc(i.size)}${i.printing_option === 'custom'
-      ? ' · ' + esc(i.print_name || '') + (i.print_number ? ' #' + esc(i.print_number) : '') + (i.print_badges ? ' (' + esc(i.print_badges) + ')' : '')
-      : ''}) — €${(i.price * i.quantity).toFixed(2)}`
-  ).join('\n');
-}
-
-function buildPaidEmailParams(o) {
-  const items = o.items || [];
-  const shipNum = parseFloat(o.shipping);
-  const shipStr = shipNum === 0 ? 'GRATIS' : ('€' + shipNum.toFixed(2));
-  // Matches EmailJS templates that use {{email}}, {{#orders}} … {{name}} / {{units}} / {{price}}, {{cost.shipping}}
-  const disc = parseFloat(o.discount || 0);
-  const st = String(o.status || '').trim().toLowerCase();
-  const paidLikeStatus = ['paid', 'shipped', 'delivered'].includes(st);
-  // EmailJS Mustache: {{#payment_received}} is truthy for number 1/strings inconsistently.
-  // Send explicit mutually exclusive flags: 'yes' or empty (falsy in {{#…}} blocks).
-  const payment_received_flag = paidLikeStatus ? 'yes' : '';
-  const order_confirmed_only_flag = !paidLikeStatus && st === 'confirmed' ? 'yes' : '';
-
-  const orders = items.map(i => {
-    const extra = i.printing_option === 'custom'
-      ? ' · ' + esc(i.print_name || '') + (i.print_number ? ' #' + esc(i.print_number) : '') + (i.print_badges ? ' (' + esc(String(i.print_badges)) + ')' : '')
-      : '';
-    return {
-      name: String(i.name || '') + ' (' + String(i.size || '') + extra + ')',
-      units: i.quantity,
-      price: (parseFloat(i.price) * parseInt(i.quantity, 10)).toFixed(2),
-      image_url: itemPrimaryImageSrc(i),
-      league: i.product_league || '',
-      size: i.size || '',
-    };
-  });
-  const base = {
-    new_order: false,
-    to_email: o.email,
-    to_name: o.customer_name || 'Klant',
-    email: o.email,
-    customer_email: o.email,
-    customer_name: o.customer_name || '',
-    order_id: o.order_id,
-    order_items: orderItemsEmailText(items),
-    order_total: '€' + parseFloat(o.total).toFixed(2),
-    shipping_cost: shipStr,
-    order_date: fmtDate(o.created_at),
-    orders,
-    cost: {
-      shipping: shipStr,
-      total: '€' + parseFloat(o.total).toFixed(2),
-    },
-    payment_received: payment_received_flag,
-    order_confirmed_only: order_confirmed_only_flag,
-    order_discount: disc > 0 ? ('€' + disc.toFixed(2)) : '',
-    coupon_code: o.coupon_code || '',
-    customer_notes: o.notes || '',
-    customer_phone: o.phone || '',
-    customer_address: (function () {
-      const base = [o.street, o.zip, o.city].filter(Boolean).join(', ');
-      const cc = String(o.country || 'NL').toUpperCase();
-      return cc !== 'NL' ? base + ', ' + orderCountryLabel(cc) : base;
-    })(),
-    site_url: (typeof EMAIL_PUBLIC_BASE === 'string' && EMAIL_PUBLIC_BASE) ? EMAIL_PUBLIC_BASE : '',
-    logo_url: (typeof EMAIL_PUBLIC_BASE === 'string' && EMAIL_PUBLIC_BASE) ? (EMAIL_PUBLIC_BASE + '/images/logo.jpeg') : '',
-  };
-  // Kopie naar admin (alleen als anders dan klant-mail). Zet in EmailJS bij deze template Bcc = {{bcc}}
-  if (ADMIN_NOTIFY_EMAIL && String(o.email || '').toLowerCase() !== ADMIN_NOTIFY_EMAIL.toLowerCase()) {
-    base.bcc = ADMIN_NOTIFY_EMAIL;
-  }
-  return base;
-}
-
 async function sendPaidConfirmationEmail(o) {
-  await ensureEmailJsInitialized();
-  await emailjs.send(EJSVC_ORDER, EJTPL, buildPaidEmailParams(o), kbeEmailJsSendOpts());
+  const result = await api('send_order_email', {id: o.id});
+  if (!result || !result.ok) throw new Error((result && result.error) || 'Mail versturen mislukt.');
 }
 
 async function sendOrderConfirmationEmailFromId(id) {
@@ -288,7 +165,7 @@ async function sendOrderConfirmationEmailFromId(id) {
     const paidLike = ['paid', 'shipped', 'delivered'].includes(o.status);
     toast((paidLike ? '✅ Betaalbevestiging verstuurd naar ' : '✅ Update verstuurd naar ') + o.email, 4500);
   } catch (e) {
-    toast('⚠️ E-mail mislukt — controleer EmailJS-template en dashboard', 5000);
+    toast('⚠️ ' + (e && e.message ? e.message : 'E-mail versturen mislukt.'), 6000);
   }
 }
 
@@ -310,7 +187,7 @@ async function sendConfirmationForCurrentOrder() {
     const paidLike = ['paid', 'shipped', 'delivered'].includes(o.status);
     toast((paidLike ? '✅ Betaalbevestiging verstuurd naar ' : '✅ Update verstuurd naar ') + o.email, 4500);
   } catch (e) {
-    toast('⚠️ E-mail mislukt — controleer EmailJS-template en dashboard', 5000);
+    toast('⚠️ ' + (e && e.message ? e.message : 'E-mail versturen mislukt.'), 6000);
   }
 }
 
@@ -552,43 +429,31 @@ function lowStockChipsHtml(ss) {
 function loadDash() {
   api('stats').then(s => {
     document.getElementById('s-orders').textContent  = s.orders;
-    document.getElementById('s-revenue').textContent = '€' + parseFloat(s.revenue).toFixed(2);
+    document.getElementById('s-revenue').textContent = '€' + parseFloat(s.revenue).toFixed(2).replace('.', ',');
     document.getElementById('s-pending').textContent = s.pending;
     document.getElementById('s-paid').textContent    = s.paid;
   });
   api('orders', {status:'all'}).then(orders => {
-    const recent = orders.slice(0,5);
-    document.getElementById('dash-recent').innerHTML = recent.length
-      ? recent.map(o => `<div class="mini-order" onclick="openOrderModal(${o.id})" style="cursor:pointer">
-          <div><div class="mo-id">${esc(o.order_id)}</div><div class="mo-name">${esc(o.customer_name)}</div></div>
-          <div style="text-align:right">${badge(o.status)}<div class="mo-name">€${parseFloat(o.total).toFixed(2)}</div></div>
-        </div>`).join('')
-      : '<div class="empty"><div class="empty-ico">📭</div><p>Nog geen bestellingen</p></div>';
-
-    const attention = orders.filter(o => ['pending','confirmed'].includes(o.status)).slice(0,5);
+    const attention = orders.filter(o => ['pending','confirmed','paid'].includes(o.status));
+    document.getElementById('dashWorkCount').textContent = '(' + attention.length + ')';
+    const recent = orders.filter(o => !['pending','confirmed','paid'].includes(o.status)).slice(0,3);
     document.getElementById('dash-attention').innerHTML = attention.length
-      ? attention.map(o => `<div class="mini-order" onclick="openOrderModal(${o.id})" style="cursor:pointer">
-          <div><div class="mo-id">${esc(o.order_id)}</div><div class="mo-name">${esc(o.customer_name)} · ${esc(o.city)}</div></div>
-          <div>${badge(o.status)}</div>
-        </div>`).join('')
-      : '<div class="empty"><div class="empty-ico"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 12.5l2.5 2.5 4.5-5"></path></svg></div><p>Je bent helemaal bij!</p></div>';
+      ? attention.slice(0,6).map(dashboardOrderHtml).join('')
+      : '<p class="dash-empty">Geen open bestellingen. Je bent bij.</p>';
+    document.getElementById('dash-recent').innerHTML = recent.length ? recent.map(dashboardOrderHtml).join('') : '<p class="dash-empty">Nog geen afgeronde bestellingen.</p>';
   });
 
   api('low_stock').then(rows => {
     document.getElementById('dash-low-stock').innerHTML = rows.length
-      ? rows.map(r => {
+      ? rows.slice(0,6).map(r => {
           const href = esc(storeProductUrl(r));
-          const nm = JSON.stringify(r.name);
-          const shortSummary = r.stock <= 0 ? 'Uit'
-            : (r.worst !== undefined && r.worst < r.stock)
-              ? ('Min ' + r.worst)
-              : (r.stock + ' over');
+          const shortSummary = r.stock <= 0 ? 'Uitverkocht' : r.stock + ' over';
           const sub = r.league ? esc(r.league) : '';
           const qtyClass = (r.stock <= 0 || (r.worst !== undefined && r.worst <= 0)) ? 'out' : 'low';
-          const chips = lowStockChipsHtml(r.stock_sizes || {});
+          const chips = '';
           return `<div class="low-stock-card low-stock-card--click" role="button" tabindex="0" title="Kit in de winkel openen"
-            onclick="openStoreProduct(${r.id}, ${nm})"
-            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStoreProduct(${r.id}, ${nm});}">
+            onclick="openProductModal(${r.id})"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProductModal(${r.id});}">
             <div class="low-stock-card-head">
               <div class="low-stock-card-titles">
                 <div class="low-stock-title">${esc(r.name)}</div>
@@ -620,16 +485,16 @@ function loadOrders(status) {
     }
     tbody.innerHTML = orders.map(o => `
       <tr onclick="openOrderModal(${o.id})">
-        <td><strong>${esc(o.order_id)}</strong></td>
+        <td><strong>${esc(o.order_id)}</strong>${orderItemsCompactHtml(o.items || [])}</td>
         <td>${esc(o.customer_name)}<br><span style="font-size:12px;color:var(--ink3)">${esc(o.email)}</span></td>
         <td>${esc(o.city)}</td>
         <td><strong>€${parseFloat(o.total).toFixed(2)}</strong></td>
         <td>${badge(o.status)}</td>
         <td style="color:var(--ink3);font-size:12px">${fmtDate(o.created_at)}</td>
         <td onclick="event.stopPropagation()">
-          <button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1d4ed8;border:none" onclick="quickSetOrderStatus(${o.id}, 'confirmed')">Bevestig</button>
-          <button type="button" class="btn btn-sm" style="background:#d1fae5;color:#065f46;border:none;margin-left:6px" onclick="quickSetOrderStatus(${o.id}, 'paid')">Betaald</button>
-          <button type="button" class="btn btn-sm" style="background:#ede9fe;color:#5b21b6;border:none;margin-left:6px" onclick="quickSetOrderStatus(${o.id}, 'shipped')">Verzonden</button>
+          ${o.status === 'pending' ? `<button type="button" class="btn btn-sm" style="background:#dbeafe;color:#1d4ed8;border:none" onclick="quickSetOrderStatus(${o.id}, 'confirmed')">Bevestig</button>` : ''}
+          ${o.status === 'confirmed' ? `<button type="button" class="btn btn-sm" style="background:#d1fae5;color:#065f46;border:none;margin-left:6px" onclick="quickSetOrderStatus(${o.id}, 'paid')">Betaald</button>` : ''}
+          ${o.status === 'paid' ? `<button type="button" class="btn btn-sm" style="background:#ede9fe;color:#5b21b6;border:none;margin-left:6px" onclick="quickSetOrderStatus(${o.id}, 'shipped')">Verzonden</button>` : ''}
           ${['confirmed','paid','shipped','delivered'].includes(o.status) ? `<button type="button" class="btn btn-sm" style="background:#fef3c7;color:#92400e;border:none;margin-left:6px" title="Klantmail (bevestigd of betaald)" onclick="event.stopPropagation();sendOrderConfirmationEmailFromId(${o.id})">✉️ E-mail</button>` : ''}
         </td>
       </tr>`).join('');
@@ -749,10 +614,12 @@ function openOrderModal(id) {
       <div class="od-section">
         <div class="od-label">Track &amp; trace <span style="font-weight:400;color:var(--ink3);font-size:11px">(optioneel — na verzenden)</span></div>
         <div style="display:flex;gap:8px">
-          <input class="finput" id="om-tracking" placeholder="bijv. 3SPOST12345678" value="${esc(o.tracking_number||'')}" style="flex:1">
-          <button type="button" class="btn btn-sm" onclick="saveTracking()" style="white-space:nowrap;background:var(--accent);color:#fff;border:none;padding:0 14px">Opslaan</button>
+          <input class="finput" id="om-tracking" maxlength="500" aria-label="Trackingcode of volledige trackinglink" placeholder="PostNL-code of volledige HTTPS-link" value="${esc(o.tracking_number||'')}" style="flex:1">
+          <button type="button" class="btn btn-sm" id="om-tracking-save" onclick="saveTracking()" style="white-space:nowrap;background:var(--accent);color:#fff;border:none;padding:0 14px">Opslaan</button>
         </div>
       </div>
+      <div class="tracking-notify-status" id="om-tracking-feedback" role="status" aria-live="polite">${o.shipping_email_sent_at ? 'Laatste verzendmail: ' + esc(fmtDate(o.shipping_email_sent_at)) : 'Na opslaan wordt de verzendmail automatisch verstuurd zodra de mailkoppeling actief is.'}</div>
+      <div class="tracking-actions"><a id="om-tracking-open" href="${esc(orderTrackingUrl(o))}" target="_blank" rel="noopener" ${!o.tracking_number ? 'hidden' : ''}>Volg pakket</a><button type="button" class="btn btn-sm" onclick="prepareTrackingWhatsApp()">WhatsApp klaarzetten</button></div>
       <div class="od-section">
         <div class="od-label">Interne notitie <span style="font-weight:400;color:var(--ink3);font-size:11px">(niet zichtbaar voor klanten)</span></div>
         <textarea id="om-admin-note" class="finput" style="min-height:88px;width:100%;resize:vertical">${esc(o.admin_note || '')}</textarea>
@@ -819,12 +686,44 @@ function closeOrderModal() {
   currentOrder = null;
 }
 
+function orderTrackingUrl(o) {
+  const raw = String(o.tracking_number || '').trim();
+  if (!raw) return '';
+  if (/^https:\/\//i.test(raw)) { try { const url=new URL(raw); return url.protocol==='https:' && !url.username && !url.password ? url.href : ''; } catch (_) { return ''; } }
+  if (!/^[a-z0-9-]{6,64}$/i.test(raw)) return '';
+  return 'https://www.postnl.nl/tracktrace/?' + new URLSearchParams({B:raw.toUpperCase(),P:String(o.zip||'').replace(/\s+/g,''),D:o.country||'NL',L:'NL',T:'C'}).toString();
+}
+function prepareTrackingWhatsApp() {
+  if (!currentOrder) return;
+  const raw = document.getElementById('om-tracking').value.trim();
+  if (raw !== String(currentOrder.tracking_number || '')) { toast('Sla track & trace eerst op.'); return; }
+  const url = orderTrackingUrl(currentOrder);
+  if (!url) { toast('Vul eerst een geldige trackingcode of HTTPS-link in.'); return; }
+  let phone=String(currentOrder.phone||'').replace(/[^0-9]/g,'');
+  if(phone.startsWith('00'))phone=phone.slice(2);
+  if(phone.startsWith('0'))phone='31'+phone.slice(1);
+  if(!phone){toast('Deze bestelling heeft geen telefoonnummer.');return;}
+  const text='Hoi '+currentOrder.customer_name+', je bestelling '+currentOrder.order_id+' is klaargemaakt voor verzending. Volg je pakket: '+url+' Groet, KitsByElbaa';
+  window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(text),'_blank','noopener,noreferrer');
+}
 async function saveTracking() {
   if (!currentOrder) return;
+  const orderId = currentOrder.id;
   const trk = document.getElementById('om-tracking').value.trim();
-  const r = await api('save_tracking', { id: currentOrder.id, tracking_number: trk });
-  if (r.ok) { currentOrder.tracking_number = trk; toast(trk ? '📦 Track & trace opgeslagen' : 'Track & trace gewist'); }
-  else toast('❌ Track & trace opslaan mislukt');
+  const btn = document.getElementById('om-tracking-save');
+  const feedback = document.getElementById('om-tracking-feedback');
+  btn.disabled = true; btn.textContent='Opslaan…';
+  feedback.textContent='Track & trace bewaren en verzendmail verwerken…';
+  try {
+    const r=await api('save_tracking',{id:orderId,tracking_number:trk});
+    if(!r.ok)throw new Error(r.error||'Opslaan mislukt.');
+    if(!currentOrder || currentOrder.id!==orderId)return;
+    currentOrder.tracking_number=r.tracking_number;
+    const messages={sent:'Opgeslagen. De verzendmail is door de maildienst geaccepteerd.',already_sent:'Opgeslagen. Voor deze track & trace is de verzendmail al verstuurd.',cleared:'Track & trace gewist. Er is geen mail verstuurd.',cancelled:'Opgeslagen. Voor een geannuleerde bestelling wordt geen mail verstuurd.',sending:'Opgeslagen. De verzendmail wordt al verwerkt.',invalid_email:'Opgeslagen, maar de klant heeft geen geldig e-mailadres.',not_configured:'Opgeslagen. Automatische verzendmail wacht nog op activatie van de mailkoppeling.',failed:'Opgeslagen, maar de verzendmail is niet bevestigd. '+(r.mail_error||'Controleer de maildienst voordat je opnieuw probeert.')};
+    feedback.textContent=messages[r.mail_status]||'Track & trace opgeslagen.';
+    const link=document.getElementById('om-tracking-open');link.hidden=!r.tracking_url;link.href=r.tracking_url||'';
+  } catch(e){feedback.textContent=e.message||'Opslaan mislukt. Probeer opnieuw.';}
+  finally {btn.disabled=false;btn.textContent='Opslaan';}
 }
 
 // ── CONFIRM DIALOG ────────────────────────────────────
@@ -851,13 +750,13 @@ function closeConfirm() {
 
 // ── QUICK RESTOCK ─────────────────────────────────────
 /** Zelfde maten als api/stock_notify.php + productpagina (anders geen nabestel-match) */
-const ADMIN_STOCK_SIZES = ['XS','S','M','L','XL','XXL','2XL','3XL','4XL'];
+const ADMIN_STOCK_SIZES_KIDS = ['16','18','20','22','24','26','28'];
+const ADMIN_STOCK_SIZES = ['XS','S','M','L','XL','XXL','2XL','3XL','4XL',...ADMIN_STOCK_SIZES_KIDS];
 /** Spelerskits: zelfde maximum als maattabel (3XL/4XL alleen fan). */
-const ADMIN_STOCK_SIZES_PLAYER = ['XS','S','M','L','XL','XXL'];
+const ADMIN_STOCK_SIZES_PLAYER = ['XS','S','M','L','XL','XXL',...ADMIN_STOCK_SIZES_KIDS];
 const ADMIN_STOCK_SIZES_FAN_ONLY = ['2XL','3XL','4XL'];
 let _restockProductId = null;
 let _restockSizes = ADMIN_STOCK_SIZES;
-let _restockInitialSizes = null;
 function openRestockModalById(id) {
   const p = productsCache.find(x => x.id === id);
   openRestockModal(id, p ? p.name : '', p ? (p.stock_sizes || {}) : {});
@@ -884,15 +783,18 @@ function openRestockModal(id, name, stockSizesJson) {
   }
   const pMeta = productsCache.find(x => x.id === id);
   const isPlayerRestock = (pMeta && String(pMeta.version || '') === 'player');
-  const sizes = isPlayerRestock ? ADMIN_STOCK_SIZES_PLAYER : ADMIN_STOCK_SIZES;
+  const allowed = isPlayerRestock ? ADMIN_STOCK_SIZES_PLAYER : ADMIN_STOCK_SIZES;
+  const kids = pMeta?.cat === 'kids' || /\bkids\b/i.test(pName);
+  const hasNumeric = ADMIN_STOCK_SIZES_KIDS.some(s => Object.hasOwn(current, s));
+  const hasAdultStock = allowed.some(s => !ADMIN_STOCK_SIZES_KIDS.includes(s) && Number(current[s]) > 0);
+  const sizes = allowed.filter(s => ADMIN_STOCK_SIZES_KIDS.includes(s) ? (kids || hasNumeric) : (!kids || hasAdultStock));
   _restockSizes = sizes;
-  _restockInitialSizes = Object.fromEntries(ADMIN_STOCK_SIZES.map(s => [s, Math.max(0, parseInt(current[s] ?? 0, 10) || 0)]));
   document.getElementById('restock-title').textContent = 'Snel bijvullen';
   document.getElementById('restock-name').textContent  = pName || ('Product #' + id);
   document.getElementById('restock-grid').innerHTML = sizes.map(s => `
     <div class="ss-item">
       <div class="ss-lbl">${s}</div>
-      <input class="finput ss-input" type="number" min="0" step="1" id="rs-${s}" value="${current[s]??0}"
+      <input class="finput ss-input" type="number" min="0" step="1" aria-label="Voorraad maat ${s}" id="rs-${s}" value="${Math.max(0, parseInt(current[s], 10) || 0)}"
         oninput="updateRestockTotal()">
     </div>`).join('');
   updateRestockTotal();
@@ -906,7 +808,6 @@ function updateRestockTotal() {
 function closeRestockModal() {
   document.getElementById('restock-modal').classList.remove('on');
   _restockProductId = null;
-  _restockInitialSizes = null;
   _restockSizes = ADMIN_STOCK_SIZES;
 }
 async function saveQuickRestock() {
@@ -916,8 +817,9 @@ async function saveQuickRestock() {
     s,
     sizes.includes(s) ? (parseInt(document.getElementById('rs-'+s)?.value, 10) || 0) : 0
   ]));
-  const r = await api('quick_restock', { id: _restockProductId, stock_sizes });
-  if (!r.ok) { toast('❌ Voorraad bijwerken mislukt'); return; }
+  const product = productsCache.find(x => x.id === _restockProductId);
+  const r = await api('quick_restock', { id: _restockProductId, stock_sizes, stock_token: product?.stock_token || '' });
+  if (!r.ok) { toast(r.error || '❌ Voorraad bijwerken mislukt'); return; }
   // Save ID before closing modal (closeRestockModal sets it to null)
   const savedId = _restockProductId;
   // Update cache
@@ -926,23 +828,14 @@ async function saveQuickRestock() {
   toast('✅ Voorraad bijgewerkt');
   closeRestockModal();
   loadDash();
-  // Notify sizes that became available (0->>0) OR were increased in this edit.
-  const fromApi = Array.isArray(r.restocked_sizes) ? r.restocked_sizes : [];
-  const increasedSizes = ADMIN_STOCK_SIZES.filter(s => {
-    const before = parseInt((_restockInitialSizes && _restockInitialSizes[s]) ?? 0, 10) || 0;
-    const after = parseInt(stock_sizes[s] ?? 0, 10) || 0;
-    return after > 0 && after > before;
-  });
-  const restockedSizes = Array.from(new Set([...fromApi, ...increasedSizes]));
-  if (restockedSizes.length > 0 && !r.restock_email_done) {
-    await sendRestockNotifications(savedId, restockedSizes);
-  }
+  loadProducts(true);
+  toastRestockMail(r.restock_mail);
 }
 
 async function applyOrderStatus(status, btn) {
   if (!currentOrder) return;
   const r = await api('update_status', {id: currentOrder.id, status});
-  if (!r.ok) { toast('⚠️ Status bijwerken mislukt'); return; }
+  if (!r.ok) { toast('⚠️ ' + (r.error || 'Status bijwerken mislukt')); return; }
 
   currentOrder.status = status;
   document.querySelectorAll('.status-btn').forEach(b => b.classList.remove('active'));
@@ -1013,10 +906,12 @@ function applyProductAdminFilters(list) {
   const active = document.getElementById('pf-active')?.value || 'all';
   const images = document.getElementById('pf-images')?.value || 'all';
   const source = document.getElementById('pf-source')?.value || 'all';
+  const family = document.getElementById('pf-family')?.value || 'all';
   let view = [...list];
+  if (family !== 'all') view = view.filter(p => kitFamilyKey(p) === family);
   if (q) {
     view = view.filter(p => {
-      const blob = `${p.name || ''} ${p.league || ''} ${p.cat || ''} ${p.id} ${p.kits_path || ''} ${p.description || ''}`.toLowerCase();
+      const blob = `${p.name || ''} ${p.kit_group || ''} ${p.variant_label || ''} ${p.league || ''} ${p.cat || ''} ${p.id} ${p.kits_path || ''} ${p.description || ''}`.toLowerCase();
       return blob.includes(q);
     });
   }
@@ -1039,7 +934,7 @@ function applyProductAdminFilters(list) {
 function resetProductFilters() {
   const s = document.getElementById('pf-search');
   if (s) s.value = '';
-  ['pf-league','pf-active','pf-images','pf-source'].forEach(id => {
+  ['pf-league','pf-active','pf-images','pf-source','pf-family'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = 'all';
   });
@@ -1061,8 +956,10 @@ function adminThumbHtml(p) {
   return imgPart + mini;
 }
 
+let adminProductPage = 0;
 function renderProductsTableFromCache() {
   const prods = productsCache;
+  renderAdminFamilyFilter();
   const view = applyProductAdminFilters(prods);
   const tbody = document.getElementById('products-body');
   const cnt = document.getElementById('products-count');
@@ -1073,10 +970,16 @@ function renderProductsTableFromCache() {
   }
   if (!view.length) {
     const emptyMsg = prods.length ? 'Geen producten voor deze filters.' : 'Nog geen producten';
+    const pager = document.getElementById('adminProductPages'); if (pager) pager.innerHTML = '';
     tbody.innerHTML = `<tr><td colspan="10"><div class="empty"><div class="empty-ico"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5"></path><path d="M12 13v8"></path></svg></div><p>${emptyMsg}</p></div></td></tr>`;
     return;
   }
-  tbody.innerHTML = view.map(p => {
+  const pageSize = window.matchMedia('(max-width:600px)').matches ? 12 : 24;
+  const pages = Math.max(1, Math.ceil(view.length / pageSize));
+  adminProductPage = Math.min(adminProductPage, pages - 1);
+  const pageEl = document.getElementById('adminProductPages');
+  if (pageEl) pageEl.innerHTML = '<button type="button" class="btn" onclick="changeAdminProductPage(-1)"' + (adminProductPage === 0 ? ' disabled' : '') + '>Vorige</button><span>Pagina ' + (adminProductPage + 1) + ' van ' + pages + '</span><button type="button" class="btn" onclick="changeAdminProductPage(1)"' + (adminProductPage >= pages - 1 ? ' disabled' : '') + '>Volgende</button>';
+  tbody.innerHTML = view.slice(adminProductPage * pageSize, (adminProductPage + 1) * pageSize).map(p => {
     const kpath = p.kits_path ? `<span title="Gesynchroniseerde map">📁 ${esc(p.kits_path)}</span>` : '<span>Handmatig / upload</span>';
     return `
       <tr onclick="openProductModal(${p.id})" title="Klik om te bewerken">
@@ -1086,7 +989,7 @@ function renderProductsTableFromCache() {
         <td>${adminThumbHtml(p)}</td>
         <td class="pname-cell">
           <strong>${esc(p.name)}</strong>
-          <div class="pname-meta">ID ${p.id} · ${kpath}</div>
+          <div class="admin-variant-meta">${esc(kitVariantLabel(p))} · ${esc(p.kit_group || splitPlayerName(p.name).kit)}</div><div class="pname-meta">ID ${p.id} · ${kpath}</div>
         </td>
         <td>${esc(p.league)}</td>
         <td>${p.cat ? esc(p.cat) : '<span style="color:var(--ink3)">—</span>'}</td>
@@ -1243,6 +1146,7 @@ async function pickCover(pid) {
 }
 
 function applyProductFiltersAndRender() {
+  adminProductPage = 0;
   if (!productsCache.length) {
     loadProducts(true);
     return;
@@ -1264,8 +1168,22 @@ function syncAdminStockGridForVersion() {
   });
 }
 
+let productModalLoading = false;
+function setProductModalLoading(loading, failed = false) {
+  productModalLoading = loading;
+  const modal = document.getElementById('product-modal');
+  modal.setAttribute('aria-busy', String(loading));
+  modal.classList.toggle('is-loading', loading);
+  const save = modal.querySelector('.save-btn');
+  save.disabled = loading || failed;
+  save.textContent = loading ? 'Product laden…' : failed ? 'Product niet geladen' : 'Product opslaan';
+}
+let productStockToken = "";
 function openProductModal(id) {
+  productStockToken = "";
+  setProductModalLoading(!!id);
   productFormDirty = false;
+  initAdminKitFields(null);
   document.getElementById('product-modal').classList.add('on');
   document.getElementById('pm-title').textContent = id ? 'Product bewerken' : 'Product toevoegen';
   document.getElementById('p-id').value = id || '';
@@ -1293,12 +1211,16 @@ function openProductModal(id) {
     if (kpr) kpr.style.display = 'none';
     if (kp) kp.value = '';
     resetImageUI();
+    updateAdminPricePreview();
     return;
   }
 
   api('products').then(prods => {
+    if (Number(document.getElementById('p-id').value) !== Number(id)) return;
     const p = prods.find(x => x.id === id);
-    if (!p) return;
+    if (!p) { setProductModalLoading(false, true); toast('Product niet gevonden. Vernieuw de lijst.'); return; }
+    productStockToken = p.stock_token || "";
+    initAdminKitFields(p);
     document.getElementById('p-name').value     = p.name;
     document.getElementById('p-league').value   = p.league;
     document.getElementById('p-cat').value      = p.cat;
@@ -1313,6 +1235,7 @@ function openProductModal(id) {
     document.getElementById('p-care').value = p.care_instructions || '';
     document.getElementById('p-img-order').value = p.image_order || '1,2,3';
     document.getElementById('p-price').value    = p.price;
+    updateAdminPricePreview();
     document.getElementById('p-stock').value    = p.stock ?? 0;
     // Per-size stock
     const sizes = p.stock_sizes ? JSON.parse(p.stock_sizes) : {};
@@ -1358,7 +1281,8 @@ function openProductModal(id) {
         resetImageUISlot(slot);
       }
     });
-  });
+    setProductModalLoading(false);
+  }).catch(() => { setProductModalLoading(false, true); toast('Product kon niet laden. Sluit dit venster en probeer opnieuw.'); });
 }
 
 function imgPlaceholderHTML() {
@@ -1412,7 +1336,8 @@ function closeProductModal() {
 /** Zet elke maat op hetzelfde getal — daarna Product opslaan. Zo verschijnen items met één klik in “op voorraad”. */
 function fillStockPreset(qty) {
   const n = Math.max(0, Math.floor(Number(qty)) || 0);
-  adminStockSizesForProductForm().forEach(s => {
+  const kids = document.getElementById('p-cat').value === 'kids' || /\bkids\b/i.test(document.getElementById('p-name').value);
+  adminStockSizesForProductForm().filter(s => n === 0 || ADMIN_STOCK_SIZES_KIDS.includes(s) === kids).forEach(s => {
     const el = document.getElementById('ss-' + s);
     if (el) el.value = String(n);
   });
@@ -1437,9 +1362,14 @@ document.getElementById('p-version')?.addEventListener('change', () => {
 });
 
 async function saveProduct() {
+  if (productModalLoading) return;
   const data = {
     id:     document.getElementById('p-id').value,
     name:   document.getElementById('p-name').value.trim(),
+    kit_group: document.getElementById('p-family').value.trim(),
+    variant_label: document.getElementById('p-variant-label').value.trim(),
+    print_mode: document.getElementById('p-print-mode').value,
+    custom_print_price: document.getElementById('p-print-fee').value.trim(),
     league: document.getElementById('p-league').value.trim(),
     cat:    document.getElementById('p-cat').value,
     emoji:  document.getElementById('p-emoji').value.trim() || '👕',
@@ -1454,6 +1384,7 @@ async function saveProduct() {
     image_order: document.getElementById('p-img-order').value.trim() || '1,2,3',
     price:  document.getElementById('p-price').value,
     stock:  document.getElementById('p-stock').value,
+    stock_token: productStockToken,
     version: document.getElementById('p-version').value,
     stock_sizes: Object.fromEntries(ADMIN_STOCK_SIZES.map(s => {
       let q = parseInt(document.getElementById('ss-' + s).value, 10) || 0;
@@ -1467,6 +1398,9 @@ async function saveProduct() {
     active:       document.getElementById('p-active').checked ? 1 : 0,
     in_voorraad:  document.getElementById('p-in-voorraad').checked ? 1 : 0,
   };
+  if (data.print_mode === 'fixed' && !data.variant_label) { toast('Vul de speler en het nummer in, bijvoorbeeld Pedri #20.'); return; }
+  if (!Number.isFinite(Number(data.price)) || Number(data.price) <= 0) { toast('Vul een geldige prijs groter dan nul in.'); return; }
+  if (data.custom_print_price !== '' && (!Number.isFinite(Number(data.custom_print_price)) || Number(data.custom_print_price) < 0)) { toast('Vul een geldig bedrag voor de bedrukking in.'); return; }
   if (!data.name || !data.league || !data.price) { toast('⚠️ Vul naam, competitie en prijs in'); return; }
 
   const saveBtn = document.querySelector('#product-modal .save-btn');
@@ -1516,15 +1450,13 @@ async function saveProduct() {
       productFormDirty = false;
       toast(data.id ? '✓ Product bijgewerkt' : '✓ Product toegevoegd');
       const pid = parseInt(data.id, 10) || r.id;
-      if (pid && Array.isArray(r.restocked_sizes) && r.restocked_sizes.length > 0 && !r.restock_email_done) {
-        await sendRestockNotifications(pid, r.restocked_sizes);
-      }
+      toastRestockMail(r.restock_mail);
       closeProductModal();
       loadProducts(true);
     } else {
-      toast('⚠️ Er ging iets mis');
+      toast(r.error || 'Opslaan mislukt. Controleer de velden en probeer opnieuw.');
     }
-  });
+  }).catch(() => { saveBtn.disabled = false; saveBtn.textContent = 'Product opslaan'; toast('Geen verbinding. Je wijzigingen staan nog in het formulier. Probeer opnieuw.'); });
 }
 
 async function duplicateProductRow(id) {
@@ -1564,7 +1496,7 @@ function quickSetOrderStatus(id, status) {
       toast(msg, status === 'paid' ? 4600 : 2800);
       loadOrders(currentFilter);
       loadDash();
-    }
+    } else toast('⚠️ ' + (r.error || 'Status bijwerken mislukt'));
   });
 }
 
@@ -1591,7 +1523,8 @@ async function applyBulkAction() {
       'Dit kan niet ongedaan worden gemaakt. Alle geselecteerde producten worden permanent verwijderd.',
       async () => {
         for (const id of ids) {
-          await api('delete_product', {id});
+          const r = await api('delete_product', {id});
+          if (!r.ok) { toast(r.error || 'Verwijderen mislukt; lijst vernieuwd.'); loadProducts(true); return; }
         }
         toast(`✓ ${ids.length} product(en) verwijderd`);
         document.getElementById('bulk-select-all').checked = false;
@@ -1623,9 +1556,17 @@ async function applyBulkAction() {
       image_order: p.image_order || '1,2,3',
       price: p.price,
       stock: p.stock ?? 0,
+      stock_token: p.stock_token || "",
+      kit_group: p.kit_group || '', variant_label: p.variant_label || '', print_mode: p.print_mode || 'auto', custom_print_price: p.custom_print_price ?? '',
+      version: p.version || '',
+      in_voorraad: parseInt(p.in_voorraad,10) || 0,
+      stock_sizes: typeof p.stock_sizes === 'string' ? JSON.parse(p.stock_sizes || '{}') : p.stock_sizes,
+      player_price: p.player_price ?? null,
+      player_stock_sizes: typeof p.player_stock_sizes === 'string' ? JSON.parse(p.player_stock_sizes || '{}') : p.player_stock_sizes,
       badge: p.badge,
       sort: p.sort_order || 0,
-      active: p.active ? 1 : 0,
+      active: Number(p.active) ? 1 : 0,
+      cat_cover: Number(p.cat_cover) ? 1 : 0,
       image: p.image || '',
       image2: p.image2 || '',
       image3: p.image3 || ''
@@ -1636,12 +1577,13 @@ async function applyBulkAction() {
     if (action === 'badge_new') payload.badge = 'new';
     if (action === 'badge_none') payload.badge = '';
 
-    await api('save_product', payload);
+    const r = await api('save_product', payload);
+    if (!r.ok) { toast(r.error || 'Bulkbewerking gestopt; lijst vernieuwd.'); loadProducts(true); return; }
   }
 
   toast(`✓ Bulkbewerking toegepast op ${ids.length} product(en)`);
   document.getElementById('bulk-select-all').checked = false;
-  loadProducts(false);
+  loadProducts(true);
 }
 
 
@@ -1680,76 +1622,11 @@ let productFilterTimer = null;
 })();
 
 // ── RESTOCK NOTIFICATIONS ─────────────────────────────
-async function sendRestockNotifications(productId, restockedSizes) {
-  if (!EMAILJS_RESTOCK_TPL) {
-    toast('⚠️ Geen nabestel-mail template-ID ingesteld', 6000);
-    console.error('[restock] EMAILJS_RESTOCK_TPL is empty');
-    return;
-  }
-
-  if (!restockedSizes || restockedSizes.length === 0) {
-    console.warn('[restock] No restocked sizes — skipping');
-    return;
-  }
-  try {
-    await ensureEmailJsInitialized();
-  } catch (e) {
-    toast('⚠️ ' + (e && e.message ? e.message : 'EmailJS kon niet starten.'), 8000);
-    console.error('[restock] emailjs init', e);
-    return;
-  }
-
-  let p = productsCache.find(x => Number(x.id) === Number(productId));
-  if (!p) {
-    try {
-      const list = await api('products');
-      p = (list || []).find(x => Number(x.id) === Number(productId));
-    } catch (_) {}
-  }
-  const productName = p ? p.name : ('Product #' + productId);
-  const productUrl  = storeProductUrl(p || { id: productId, name: '' });
-  const productImage = p ? itemPrimaryImageSrc({
-    product_image: p.image,
-    product_image2: p.image2,
-    image: p.image,
-    image2: p.image2,
-    image3: p.image3,
-  }) : '';
-
-  const notifications = await api('get_stock_notifications', { id: productId, sizes: restockedSizes });
-
-  if (!notifications || !notifications.length) {
-    console.warn('[restock] No notifications in DB for these sizes');
-    return;
-  }
-
-  let sent = 0, failed = 0;
-  for (const n of notifications) {
-    try {
-      const restockParams = {
-        to_email:     n.email,
-        to_name:      (String(n.email).split('@')[0] || 'klant'),
-        product_name: productName,
-        size:         n.size,
-        product_url:  productUrl,
-        product_image: productImage,
-        site_url:     EMAIL_PUBLIC_BASE || '',
-        logo_url:     (typeof EMAIL_PUBLIC_BASE === 'string' && EMAIL_PUBLIC_BASE) ? (EMAIL_PUBLIC_BASE + '/images/logo.jpeg') : '',
-      };
-      if (ADMIN_NOTIFY_EMAIL && String(n.email || '').toLowerCase() !== String(ADMIN_NOTIFY_EMAIL).toLowerCase()) {
-        restockParams.bcc = ADMIN_NOTIFY_EMAIL;
-      }
-      await emailjs.send(EJSVC_RESTOCK, EMAILJS_RESTOCK_TPL, restockParams, kbeEmailJsSendOpts());
-      sent++;
-      await api('clear_stock_notification_row', { id: productId, email: n.email, size: n.size });
-    } catch(e) {
-      failed++;
-      console.error('[restock] failed for', n.email, 'service:', EJSVC_RESTOCK, 'template:', EMAILJS_RESTOCK_TPL, e);
-    }
-  }
-
-  if (sent > 0) toast(`📧 Nabestel-mail naar ${sent} ontvanger(s)`, 4000);
-  if (failed > 0) toast(`⚠️ ${failed} e-mail(s) mislukt — zie console`, 4000);
+/** Server stuurt de voorraadmails zelf bij het opslaan; hier alleen terugmelden. */
+function toastRestockMail(m) {
+  if (!m || !m.attempted) return;
+  if (m.sent > 0) toast(`📧 Voorraadmail naar ${m.sent} klant(en) verstuurd`, 4000);
+  if (m.failed > 0) toast(`⚠️ ${m.failed} voorraadmail(s) mislukt — de melding blijft staan, probeer later opnieuw`, 6000);
 }
 
 // ── UNSAVED CHANGES WARNING ───────────────────────────
@@ -1790,3 +1667,94 @@ setInterval(pollOrderBadge, 60000);
 
 // ── INIT ──────────────────────────────────────────────
 loadDash();
+
+
+function renderAdminFamilyFilter() {
+  const select = document.getElementById('pf-family');
+  if (!select) return;
+  const previous = select.value || 'all';
+  const groups = groupKitProducts(productsCache).sort((a,b) => (a[0].kit_group || splitPlayerName(a[0].name).kit).localeCompare(b[0].kit_group || splitPlayerName(b[0].name).kit, 'nl'));
+  select.innerHTML = '<option value="all">Alle shirts</option>' + groups.map(group => '<option value="' + esc(kitFamilyKey(group[0])) + '">' + esc(group[0].kit_group || splitPlayerName(group[0].name).kit) + ' (' + group.length + ')</option>').join('');
+  select.value = groups.some(g => kitFamilyKey(g[0]) === previous) ? previous : 'all';
+}
+function initAdminKitFields(p) {
+  const n = splitPlayerName(p?.name || '');
+  document.getElementById('p-family').value = p ? (p.kit_group || n.kit) : '';
+  document.getElementById('p-print-mode').value = p?.print_mode || 'auto';
+  document.getElementById('p-variant-label').value = p?.variant_label || (n.player ? n.player + ' #' + n.num : '');
+  document.getElementById('p-print-fee').value = p?.custom_print_price ?? '';
+  document.getElementById('kit-group-options').innerHTML = [...new Set(productsCache.map(x => x.kit_group || splitPlayerName(x.name).kit))].sort().map(x => '<option value="' + esc(x) + '"></option>').join('');
+  const siblings = p ? kitFamilyMembers(p, productsCache) : [];
+  document.getElementById('adminKitSiblings').innerHTML = siblings.length ? '<h3>Uitvoeringen van dit shirt</h3>' + siblings.map(x => '<button type="button" class="admin-sibling" onclick="editKitSibling(' + Number(x.id) + ')"><span>' + esc(kitVariantLabel(x)) + (parseInt(x.active,10) ? '' : ' (verborgen)') + '</span><strong>€' + Number(x.price).toFixed(2).replace('.', ',') + '</strong></button>').join('') : '';
+}
+function editKitSibling(id) {
+  if (productFormDirty && !confirm('Niet-opgeslagen wijzigingen verlaten?')) return;
+  openProductModal(id);
+}
+function updateAdminPricePreview() {
+  const price = Number(document.getElementById('p-price').value);
+  const feeRaw = document.getElementById('p-print-fee').value;
+  const fee = feeRaw === '' ? ADMIN_DEFAULT_PRINT_FEE : Number(feeRaw);
+  const mode = document.getElementById('p-print-mode').value;
+  const effectiveMode = kitPrintMode({name:document.getElementById('p-name').value,print_mode:mode});
+  const money = n => '€' + n.toFixed(2).replace('.', ',');
+  document.getElementById('adminBasePriceLabel').textContent = mode === 'custom' ? 'Prijs onbedrukt shirt (€) *' : 'Prijs van deze uitvoering (€) *';
+  document.getElementById('adminBasePriceHelp').textContent = mode === 'custom' ? 'Eigen naam en/of nummer samen: +' + money(ADMIN_DEFAULT_PRINT_FEE) + ' (bestaand tarief).' : 'Bij een vaste speler is de spelersbedrukking inbegrepen.';
+  document.getElementById('adminPricePreview').textContent = !Number.isFinite(price) || price <= 0 ? (mode === 'custom' ? 'Vul de shirtprijs in. Naam en/of nummer kost samen +' + money(ADMIN_DEFAULT_PRINT_FEE) + '.' : 'Vul de prijs voor deze uitvoering in.') : mode === 'custom'
+    ? 'Klant betaalt ' + money(price + (Number.isFinite(fee) ? fee : 0)) + ' inclusief eigen naam en/of nummer (exclusief eventuele badge en verzending).'
+    : 'Prijs van deze uitvoering: ' + money(price) + (effectiveMode === 'fixed' ? ', inclusief de vaste spelersbedrukking.' : '. Eigen bedrukking, indien toegestaan: +' + money(Number.isFinite(fee) ? fee : 0) + '.');
+}
+function startKitVariant(mode) {
+  if (productModalLoading) return;
+  if (productFormDirty && !confirm('Niet-opgeslagen wijzigingen verlaten en een nieuwe uitvoering maken?')) return;
+  const id = Number(document.getElementById('p-id').value);
+  const source = productsCache.find(p => p.id === id);
+  const group = document.getElementById('p-family').value.trim() || (source ? splitPlayerName(source.name).kit : document.getElementById('p-name').value.trim());
+  const league = document.getElementById('p-league').value;
+  const cat = document.getElementById('p-cat').value;
+  openProductModal();
+  document.getElementById('p-family').value = group;
+  document.getElementById('p-name').value = group + (mode === 'custom' ? ' — eigen naam en nummer' : '');
+  document.getElementById('p-print-mode').value = mode;
+  document.getElementById('p-variant-label').value = mode === 'custom' ? 'Eigen naam en nummer' : '';
+  document.getElementById('p-league').value = league;
+  document.getElementById('p-cat').value = cat;
+  document.getElementById('p-active').checked = false;
+  document.getElementById('pm-title').textContent = mode === 'custom' ? 'Eigen bedrukking toevoegen' : 'Speler toevoegen';
+  updateAdminPricePreview();
+  productFormDirty = true;
+  document.getElementById('p-price').focus();
+  toast('Nieuwe uitvoering: vul eigen prijs, echte voorraad en passende foto’s in. Staat standaard verborgen.');
+}
+['p-price','p-print-fee','p-print-mode'].forEach(id => document.getElementById(id)?.addEventListener('input', updateAdminPricePreview));
+
+function changeAdminProductPage(delta) {
+  adminProductPage = Math.max(0, adminProductPage + delta);
+  renderProductsTableFromCache();
+  document.getElementById('adminProductPages')?.scrollIntoView({block:'start'});
+}
+
+function orderItemsCompactHtml(items) {
+  return '<div class="dash-order-items">' + items.map(i => {
+    const custom = i.printing_option === 'custom' ? [i.print_name, i.print_number ? '#' + i.print_number : '', i.print_badges].filter(Boolean).join(' · ') : '';
+    const image = i.product_image ? '<img src="' + esc(productImgSrc(i.product_image)) + '" alt="" width="44" height="54" loading="lazy">' : '';
+    return '<div class="dash-order-item">' + image + '<div><strong>' + esc(i.name) + '</strong><span>' + Number(i.quantity || 0) + '× · ' + (i.version === 'player' ? 'Player · ' : '') + 'Maat ' + esc(i.size || '—') + (custom ? ' · ' + esc(custom) : '') + '</span></div></div>';
+  }).join('') + '</div>';
+}
+function dashboardOrderHtml(o) {
+  const money = '€' + Number(o.total).toFixed(2).replace('.', ',');
+  const next = {pending:'Bevestiging nodig',confirmed:'Wacht op betaling',paid:'Klaar om te verzenden',shipped:'Onderweg',delivered:'Bezorgd',cancelled:'Geannuleerd'}[o.status] || statusLabelNl(o.status);
+  const tracking = o.tracking_number ? '<p class="dash-shipment">Track & trace opgeslagen · ' + (o.shipping_email_current ? 'Verzendmail geaccepteerd' : 'Mail nog niet bevestigd') + '</p>' : '';
+  return '<article class="dash-order"><div class="dash-order-top"><strong>' + esc(o.order_id) + '</strong>' + badge(o.status) + '</div><p class="dash-order-customer">' + esc(o.customer_name) + (o.city ? ' · ' + esc(o.city) : '') + '</p>' + orderItemsCompactHtml(o.items || []) + tracking + '<div class="dash-order-foot"><span><strong>' + money + '</strong><small>' + esc(next) + '</small></span><button type="button" class="btn" onclick="openOrderModal(' + Number(o.id) + ')">Details en acties</button></div></article>';
+}
+(function initAdminMenuFocus() {
+  const side = document.getElementById('adminSidebar');
+  if (side) side.inert = innerWidth <= 1024;
+  document.addEventListener('keydown', e => {
+    if (!side || !document.body.classList.contains('admin-sidebar-open') || e.key !== 'Tab') return;
+    const items = [...side.querySelectorAll('a[href],button')].filter(el=>el.getClientRects().length);
+    if (!items.length) return;
+    if(e.shiftKey && document.activeElement === items[0]) {e.preventDefault();items[items.length-1].focus();}
+    if(!e.shiftKey && document.activeElement === items[items.length-1]) {e.preventDefault();items[0].focus();}
+  });
+})();

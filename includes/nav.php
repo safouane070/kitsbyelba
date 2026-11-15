@@ -49,7 +49,7 @@ $__leagues = [
 <!-- NAV (via includes/nav.php) -->
 <nav<?= $__navClass !== '' ? ' class="' . $__esc($__navClass) . '"' : '' ?>>
   <div class="nav-top">
-    <input type="checkbox" id="kbeNavToggle" class="kbe-nav-toggle-input" autocomplete="off" tabindex="-1" aria-label="Menu openen">
+    <input type="checkbox" id="kbeNavToggle" class="kbe-nav-toggle-input" autocomplete="off" tabindex="-1" aria-hidden="true">
     <a class="logo" href="<?= $__esc($__logoHref) ?>">
       <picture><source srcset="images/logo-nav.webp" type="image/webp"><img class="logo-img" src="images/logo-nav.png" alt="KitsByElbaa logo" width="183" height="160" loading="eager" decoding="async" fetchpriority="high"></picture>
       <span class="logo-text">KitsByElbaa</span>
@@ -69,8 +69,9 @@ $__leagues = [
              verborgen (account.php blijft gewoon bestaan, alleen geen nav-ingang). Terugzetten =
              hier weer 3 <li>-links plaatsen: maattabel.php, faq.php, account.php. */ ?>
     </ul>
+    <button type="button" id="kbeMenuBackdrop" class="kbe-menu-backdrop" hidden tabindex="-1" aria-label="Menu sluiten"></button>
     <div class="nav-right">
-      <label for="kbeNavToggle" class="ham" id="ham" role="button" tabindex="0" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></label>
+      <button type="button" class="ham" id="ham" aria-label="Menu openen" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
 <?php if ($__showSearch): ?>
       <button type="button" class="nav-search" onclick="openNavSearch()" aria-label="Zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></button>
 <?php endif; ?>
@@ -83,7 +84,7 @@ $__leagues = [
 <!-- Doel van de skip-link: begin van de hoofdinhoud, direct na de nav. -->
 <div id="main" tabindex="-1"></div>
 <!-- Verbergt league-links zonder producten uit de mega-menu (voorkomt lege pagina's). -->
-<?php require_once __DIR__ . '/asset.php'; ?><script src="<?= kits_asset('js/product-classify.js') ?>"></script><script defer src="<?= kits_asset('js/nav-mega.js') ?>"></script>
+<?php require_once __DIR__ . '/asset.php'; ?><script src="<?= kits_asset('js/product-classify.js') ?>"></script><script src="<?= kits_asset('js/cart-shared.js') ?>"></script><script defer src="<?= kits_asset('js/nav-menu.js') ?>"></script><script defer src="<?= kits_asset('js/nav-mega.js') ?>"></script>
 <?php
 unset(
   $navActive, $navHomePrefix, $navSearch, $navCartOnclick, $navCartNumId, $navClass,

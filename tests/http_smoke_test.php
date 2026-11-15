@@ -174,7 +174,7 @@ test('sitemap.php en robots.txt', function () use ($base): void {
     assert_eq(200, kits_http($base . '/robots.txt')[0]);
 });
 
-foreach (['/config.php', '/includes/db.php', '/tools/', '/.env', '/database.sql', '/.git/config'] as $blocked) {
+foreach (['/config.php', '/includes/db.php', '/tools/', '/tests/run.php', '/.env', '/database.sql', '/.git/config'] as $blocked) {
     test("afgeschermd: $blocked niet publiek", function () use ($base, $blocked): void {
         $status = kits_http($base . $blocked)[0];
         assert_true(in_array($status, [403, 404], true), "$blocked gaf $status");

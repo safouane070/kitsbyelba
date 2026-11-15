@@ -70,26 +70,19 @@ return [
      */
     'pending_order_ttl_hours' => (int)kits_env('PENDING_ORDER_TTL_HOURS', '96'),
 
-    // EmailJS (public keys — still restrict CORS; rotate in dashboard if leaked). Trim: .env line endings/spaces break v4.
-    'emailjs_pk' => trim((string)kits_env('EMAILJS_PK', '')),
-    'emailjs_service_order' => trim((string)kits_env('EMAILJS_SERVICE_ORDER', (string)kits_env('EMAILJS_SERVICE', 'service_ekpmrrp'))),
-    'emailjs_service_restock' => trim((string)kits_env(
-        'EMAILJS_SERVICE_RESTOCK',
-        (string)kits_env('EMAILJS_SERVICE_ORDER', (string)kits_env('EMAILJS_SERVICE', 'service_4ie7p0c'))
-    )),
-    // Beide kunnen hetzelfde EmailJS-template-ID zijn: zie emailjs-templates/transactional-email.html
-    'emailjs_template_order' => trim((string)kits_env('EMAILJS_TEMPLATE_ORDER', 'template_bb9p79e')),
-    'emailjs_template_paid' => trim((string)kits_env('EMAILJS_TEMPLATE_PAID', 'template_bb9p79e')),
-    'emailjs_template_restock' => trim((string)kits_env('EMAILJS_TEMPLATE_RESTOCK', 'template_zna2rkn')),
-    // Optioneel: Account → Security → “Private key”; alleen nodig als die modus aan staat (REST accessToken).
-    'emailjs_access_token' => trim((string)kits_env('EMAILJS_ACCESS_TOKEN', '')),
+    // Shopmails via Hostinger-SMTP met een mailbox op het eigen domein (includes/transactional_mail.php).
+    'mail_sender_email' => trim((string)kits_env('MAIL_SENDER_EMAIL', '')),
+    'mail_smtp_password' => (string)kits_env('MAIL_SMTP_PASSWORD', ''),
+    'mail_smtp_host' => trim((string)kits_env('MAIL_SMTP_HOST', 'smtp.hostinger.com')),
+    'mail_smtp_port' => (int)kits_env('MAIL_SMTP_PORT', '465'),
+    'shipping_mail_enabled' => kits_env('SHIPPING_MAIL_ENABLED', '0') === '1',
 
     // Import/sync scripts (?secret=). Always set explicitly via KITS_IMPORT_SECRET.
     'import_secret' => (string)kits_env('IMPORT_SECRET', ''),
 
     // Admin — bcrypt only. Always set explicitly via KITS_ADMIN_PASSWORD_HASH.
     'admin_email' => (string)kits_env('ADMIN_EMAIL', 'KitsByElbaa@outlook.com'),
-    // BCC voor bestel-/nabestel-mails (EmailJS). Standaard zakelijke inbox — niet afhankelijk van persoonlijke KITS_ADMIN_EMAIL.
+    // BCC + Reply-To voor shopmails. Standaard zakelijke inbox — niet afhankelijk van persoonlijke KITS_ADMIN_EMAIL.
     'notify_bcc_email' => (static function (): string {
         $n = trim((string)kits_env('NOTIFY_BCC', ''));
         if ($n !== '' && filter_var($n, FILTER_VALIDATE_EMAIL)) {

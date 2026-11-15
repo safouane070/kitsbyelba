@@ -13,7 +13,7 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 
 // ── CONFIG — edit config.php to change any values ──────
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/emailjs_send.php';
+require_once __DIR__ . '/includes/transactional_mail.php';
 require_once __DIR__ . '/includes/kits_admin_guard.php';
 require_once __DIR__ . '/includes/asset.php';
 require_once __DIR__ . '/includes/order_stock.php';
@@ -25,12 +25,6 @@ if (!kits_admin_ip_allowed($cfg)) {
     exit;
 }
 
-define('EMAILJS_PK',      trim((string)$cfg['emailjs_pk']));
-define('EMAILJS_SVC_ORDER', $cfg['emailjs_service_order']);
-define('EMAILJS_SVC_RESTOCK', $cfg['emailjs_service_restock']);
-define('EMAILJS_TPL',     $cfg['emailjs_template_paid']);
-define('EMAILJS_RESTOCK', $cfg['emailjs_template_restock'] ?? '');
-define('ADMIN_NOTIFY_EMAIL', trim((string)($cfg['notify_bcc_email'] ?? 'KitsByElbaa@outlook.com')));
 
 // ── LOGOUT ─────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['_a'] ?? '') === 'logout') {
@@ -139,7 +133,6 @@ if ($auth) {
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>KitsByElbaa — Beheer</title>
-<script defer src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js" integrity="sha384-SALc35EccAf6RzGw4iNsyj7kTPr33K7RoGzYu+7heZhT8s0GZouafRiCg1qy44AS" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <link rel="stylesheet" href="<?= kits_asset('css/admin.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/responsive-global.css') ?>">
 </head>
@@ -178,10 +171,10 @@ if ($auth) {
     </button>
     <span class="admin-mobile-title" id="adminMobileTitle">Overzicht</span>
   </header>
-  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeAdminSidebar()" aria-hidden="true"></div>
+  <button type="button" class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeAdminSidebar()" aria-label="Navigatie sluiten" tabindex="-1"></button>
 
   <aside class="sidebar" id="adminSidebar">
-    <div class="s-logo">KitsByElbaa <span>Beheer</span></div>
+    <div class="s-logo">KitsByElbaa <span>Beheer</span><button type="button" class="admin-menu-close" onclick="closeAdminSidebar()" aria-label="Navigatie sluiten">Sluiten</button></div>
     <nav class="s-nav">
       <button class="sn on" id="tab-dash" onclick="tab('dash')">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
@@ -234,38 +227,16 @@ if ($auth) {
     <div class="view on" id="view-dash">
       <div class="page-title">Overzicht</div>
       <div class="page-sub">Welkom terug — dit is de stand van zaken.</div>
-      <div class="stats">
-        <div class="stat-card">
-          <div class="stat-icon" style="background:#dbeafe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="1.7" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"></path><path d="M3 8l9 5 9-5"></path><path d="M12 13v8"></path></svg></div>
-          <div><div class="stat-val" id="s-orders">—</div><div class="stat-lbl">Bestellingen totaal</div></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon" style="background:#d1fae5">💶</div>
-          <div><div class="stat-val" id="s-revenue">—</div><div class="stat-lbl">Omzet totaal</div></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon" style="background:#fef3c7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5V12l3 2"></path></svg></div>
-          <div><div class="stat-val" id="s-pending">—</div><div class="stat-lbl">In afwachting</div></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon" style="background:#d1fae5">✅</div>
-          <div><div class="stat-val" id="s-paid">—</div><div class="stat-lbl">Betaald</div></div>
-        </div>
+      <div class="stats dash-stats">
+        <div class="stat-card"><div><div class="stat-val" id="s-pending">—</div><div class="stat-lbl">Wachten op bevestiging</div></div></div>
+        <div class="stat-card"><div><div class="stat-val" id="s-paid">—</div><div class="stat-lbl">Betaald · nog te verzenden</div></div></div>
+        <div class="stat-card"><div><div class="stat-val" id="s-orders">—</div><div class="stat-lbl">Bestellingen totaal</div></div></div>
+        <div class="stat-card"><div><div class="stat-val" id="s-revenue">—</div><div class="stat-lbl">Omzet excl. annuleringen</div></div></div>
       </div>
-      <div class="dash-grid" style="grid-template-columns:1fr 1fr 1fr">
-        <div class="dash-card">
-          <h3>Laatste bestellingen</h3>
-          <div id="dash-recent"><div class="empty"><div class="empty-ico">📭</div><p>Nog geen bestellingen</p></div></div>
-        </div>
-        <div class="dash-card">
-          <h3>Vereist actie</h3>
-          <div id="dash-attention"><div class="empty"><div class="empty-ico"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 12.5l2.5 2.5 4.5-5"></path></svg></div><p>Je bent helemaal bij!</p></div></div>
-        </div>
-        <div class="dash-card">
-          <h3>Lage / geen voorraad</h3>
-          <p class="page-sub" style="margin:-8px 0 12px;font-size:12px">Klik een rij om de kit in de winkel te openen (nieuw tabblad). Bijvullen onder <strong>Producten</strong>.</p>
-          <div id="dash-low-stock"><div class="empty"><div class="empty-ico">✅</div><p>Alle producten op voorraad</p></div></div>
-        </div>
+      <div class="dash-workspace">
+        <section class="dash-orders-section"><h2>Te verwerken <span id="dashWorkCount"></span></h2><p class="dash-section-help">Wat is besteld, voor wie en wat moet er nog gebeuren?</p><div id="dash-attention"></div><button type="button" class="btn dash-all-orders" onclick="tab('orders')">Alle bestellingen bekijken</button></section>
+        <details class="dash-secondary"><summary>Laatste bestellingen</summary><div id="dash-recent"></div></details>
+        <details class="dash-secondary"><summary>Voorraad bijvullen</summary><p class="dash-section-help">Direct leverbare uitvoeringen met maximaal 5 stuks. De eerste 6 staan hier.</p><div id="dash-low-stock"></div><button type="button" class="btn" onclick="tab('voorraad')">Alle voorraad beheren</button></details>
       </div>
     </div>
 
@@ -296,7 +267,7 @@ if ($auth) {
       <div class="page-title">Producten</div>
       <div class="page-sub">Kits toevoegen, bewerken of verwijderen. Preview gebruikt dezelfde paden als de winkel (uploads of <code style="font-size:11px;background:var(--bg);padding:2px 6px;border-radius:4px">kits/…</code>).</div>
 
-      <div class="cat-cover-section" style="background:var(--white);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:24px">
+      <details class="admin-cover-settings"><summary>Homepage-afbeeldingen instellen</summary><div class="cat-cover-section" style="background:var(--white);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:24px">
         <div style="font-weight:700;font-size:15px;margin-bottom:4px">Categorie-coverafbeeldingen</div>
         <div style="font-size:12px;color:var(--ink3);margin-bottom:16px">Klik <strong>Kies foto</strong> om te bepalen welke foto op de homepage per categorie getoond wordt.</div>
         <div class="cat-cover-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
@@ -326,9 +297,11 @@ if ($auth) {
         <div id="cover-picker-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;max-height:400px;overflow-y:auto"></div>
       </div>
 
+</details>
+      <div class="admin-kit-filter"><label for="pf-family">Bekijk uitvoeringen van één shirt</label><select class="fselect" id="pf-family" onchange="applyProductFiltersAndRender()"><option value="all">Alle shirts</option></select><p>Elke rij heeft zijn eigen prijs, voorraad en zichtbaarheid.</p></div>
       <div class="products-filters">
         <input type="search" class="pf-search" id="pf-search" placeholder="Zoeken op naam, competitie, ID, kits-map…" autocomplete="off">
-        <select class="fselect" id="pf-league" title="Competitie / categorie">
+<details class="admin-list-options"><summary>Meer filters</summary><div class="admin-filter-fields">        <select class="fselect" id="pf-league" title="Competitie / categorie">
           <option value="all">Alle competities</option>
           <option value="premier">Premier League</option>
           <option value="laliga">La Liga</option>
@@ -353,12 +326,12 @@ if ($auth) {
           <option value="all">Alle bronnen</option>
           <option value="kits">Gesynchroniseerd uit kits/</option>
           <option value="manual">Handmatig / uploads</option>
-        </select>
+        </select></div></details>
         <button type="button" class="btn btn-sm" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)" onclick="resetProductFilters()">Filters wissen</button>
         <span class="products-count" id="products-count"></span>
       </div>
       <div class="toolbar products-toolbar-split">
-        <div class="filter-bar">
+        <details class="admin-bulk"><summary>Selectie bewerken</summary><div class="filter-bar">
           <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3)">
             <input type="checkbox" id="bulk-select-all" onclick="toggleBulkSelectAll(this.checked)">
             Alles selecteren
@@ -372,7 +345,7 @@ if ($auth) {
             <option value="delete">Geselecteerde verwijderen</option>
           </select>
           <button class="btn btn-sm" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)" onclick="applyBulkAction()">Toepassen</button>
-        </div>
+        </div></details>
         <div style="display:flex;gap:8px;align-items:center">
           <button class="btn btn-primary" onclick="openProductModal()">
             <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v16m8-8H4"/></svg>
@@ -380,6 +353,7 @@ if ($auth) {
           </button>
         </div>
       </div>
+      <nav id="adminProductPages" class="admin-product-pages" aria-label="Productpagina’s"></nav>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th style="width:36px"></th><th style="width:120px">Foto</th><th>Kit</th><th>Competitie</th><th>Categorie</th><th>Prijs</th><th>Voorraad</th><th>Badge</th><th>Status</th><th style="width:110px">Snel lever.</th><th>Acties</th></tr></thead>
@@ -421,6 +395,7 @@ if ($auth) {
               function vrImgSrc(string $f): string {
                 $f = trim(str_replace('\\', '/', $f));
                 $f = ltrim($f, '/');
+                if (stripos($f, 'kits/') === 0) { return htmlspecialchars(implode('/', array_map('rawurlencode', explode('/', $f))), ENT_QUOTES, 'UTF-8'); }
                 $prefix = 'uploads/products/';
                 while (stripos($f, $prefix) === 0) { $f = substr($f, strlen($prefix)); }
                 if ($f === '') { return ''; }
@@ -571,7 +546,7 @@ if ($auth) {
   </div>
 </div>
 
-<div class="mbg" id="product-modal">
+<div class="mbg" id="product-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title">
   <div class="modal">
     <div class="modal-head">
       <span class="modal-title" id="pm-title">Product toevoegen</span>
@@ -579,6 +554,54 @@ if ($auth) {
     </div>
     <div class="modal-body">
       <div class="form-grid">
+        <section class="fg full admin-kit-editor" aria-labelledby="kitEditorTitle">
+          <h2 id="kitEditorTitle">Uitvoering en prijs</h2>
+
+          <div class="admin-kit-fields">
+            <div class="fg full"><label class="flabel" for="p-name">Productnaam *</label><input class="finput" id="p-name" maxlength="160" placeholder="Spanje Thuistenue WK 2026 Pedri #20"></div>
+
+
+
+            <div class="fg"><label class="flabel" id="adminBasePriceLabel" for="p-price">Prijs van deze uitvoering (€) *</label><input class="finput" id="p-price" type="number" step="0.01" min="0.01" placeholder="37.50"><small id="adminBasePriceHelp">Bij een vaste speler is de spelersbedrukking inbegrepen.</small></div>
+
+          </div>
+          <p class="admin-price-preview" id="adminPricePreview" aria-live="polite"></p>
+<details class="fg full admin-form-section"><summary>Speler, koppeling en toeslag</summary><div class="admin-section-fields"><div class="fg"><label class="flabel" for="p-print-mode">Bedrukking</label><select class="fselect" id="p-print-mode"><option value="auto">Automatisch (bestaande naam)</option><option value="fixed">Vaste speler, inbegrepen</option><option value="custom">Eigen naam / nummer verplicht</option><option value="none">Zonder bedrukking</option></select></div><div class="fg"><label class="flabel" for="p-variant-label">Naam van deze keuze</label><input class="finput" id="p-variant-label" maxlength="80" placeholder="Pedri #20 of Eigen naam en nummer"></div>            <div class="fg full"><label class="flabel" for="p-family">Shirtgroep</label><input class="finput" id="p-family" maxlength="160" list="kit-group-options" placeholder="Spanje Thuistenue WK 2026"><datalist id="kit-group-options"></datalist><small>Dezelfde groep koppelt spelers aan één shirt.</small></div>            <input type="hidden" id="p-print-fee"><p class="fg full admin-existing-fee">Eigen naam en/of nummer samen: +€<?= number_format((float)$cfg['custom_printing_price'],2,',','') ?> per shirt. Dit is het bestaande winkeltarief.</p></div></details>
+          <div id="adminKitSiblings" class="admin-kit-siblings"></div>
+          <div class="admin-kit-new"><button type="button" class="btn" onclick="startKitVariant('fixed')">Andere speler toevoegen</button><button type="button" class="btn" onclick="startKitVariant('custom')">Eigen bedrukking toevoegen</button></div>
+        </section><details class="fg full admin-form-section" open><summary>Voorraad per maat</summary><div class="admin-section-fields">        <div class="fg full">
+          <label class="flabel">Voorraad per maat <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— totaal wordt automatisch berekend</span></label>
+          <div class="ss-stock-card">
+            <div class="ss-qs">
+              <span class="ss-qs-lbl">Snel invullen</span>
+              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(1)">1× per maat</button>
+              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(2)">2× per maat</button>
+              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(5)">5× per maat</button>
+              <button type="button" class="ss-qs-btn danger" onclick="fillStockPreset(0)">Alles 0</button>
+            </div>
+          </div>
+          <div class="size-stock-grid">
+            <div class="ss-item"><label class="ss-lbl" for="ss-16">Kids 16</label><input class="finput ss-input" id="ss-16" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-18">Kids 18</label><input class="finput ss-input" id="ss-18" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-20">Kids 20</label><input class="finput ss-input" id="ss-20" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-22">Kids 22</label><input class="finput ss-input" id="ss-22" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-24">Kids 24</label><input class="finput ss-input" id="ss-24" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-26">Kids 26</label><input class="finput ss-input" id="ss-26" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ss-28">Kids 28</label><input class="finput ss-input" id="ss-28" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">XS</span><input class="finput ss-input" id="ss-XS" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">S</span><input class="finput ss-input" id="ss-S" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">M</span><input class="finput ss-input" id="ss-M" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">L</span><input class="finput ss-input" id="ss-L" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">XL</span><input class="finput ss-input" id="ss-XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item"><span class="ss-lbl">XXL</span><input class="finput ss-input" id="ss-XXL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">2XL</span><input class="finput ss-input" id="ss-2XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">3XL</span><input class="finput ss-input" id="ss-3XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">4XL</span><input class="finput ss-input" id="ss-4XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
+          </div>
+          <div class="ss-total">Voorraad totaal: <strong id="ss-total-val">0</strong></div>
+        </div>
+</div></details><details class="fg full admin-form-section"><summary>Foto’s</summary><div class="admin-section-fields">
+
         <div class="fg full">
           <label class="flabel">Hoofdafbeelding</label>
           <div class="img-upload-area" id="p-img-area-1" onclick="document.getElementById('p-img-input-1').click()">
@@ -619,7 +642,7 @@ if ($auth) {
           <button type="button" class="img-remove-btn" id="p-img-remove-3" style="display:none" onclick="removeImageSlot(3)">✕ Foto verwijderen</button>
         </div>
 
-        <div class="fg full">
+</div></details><details class="fg full admin-form-section"><summary>Beschrijving en informatie</summary><div class="admin-section-fields">        <div class="fg full">
           <label class="flabel">Productbeschrijving</label>
           <textarea class="finput" id="p-desc" placeholder="Wat maakt deze kit bijzonder? Materiaal, pasvorm…"></textarea>
         </div>
@@ -632,8 +655,31 @@ if ($auth) {
         <div class="fg"><label class="flabel">Wasinstructies</label><textarea class="finput" id="p-care" placeholder="bijv. wassen op 30°C, niet drogen"></textarea></div>
         <div class="fg"><label class="flabel">Volgorde galerij</label><input class="finput" id="p-img-order" placeholder="1,2,3"></div>
 
-        <div class="fg full"><label class="flabel">Kitnaam *</label><input class="finput" id="p-name" placeholder="bijv. Arsenal thuis 25/26"></div>
-        <div class="fg full" id="p-kits-path-row" style="display:none">
+
+</div></details><details class="fg full admin-form-section"><summary>Fan / Player-uitvoering</summary><div class="admin-section-fields">        <div class="fg full" style="padding-top:18px;border-top:1px solid var(--line);margin-top:4px">
+          <label class="flabel">Player-versie <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— laat prijs leeg én voorraad 0 als dit product geen player-versie heeft</span></label>
+          <div style="margin:8px 0 12px;max-width:220px">
+            <label class="flabel">Player-prijs (€)</label>
+            <input class="finput" id="p-player-price" type="number" step="0.01" min="0" placeholder="bijv. 39.99">
+          </div>
+          <label class="flabel">Player-voorraad per maat <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— player heeft geen 2XL/3XL/4XL</span></label>
+          <div class="size-stock-grid">
+            <div class="ss-item"><label class="ss-lbl" for="ps-16">Kids 16</label><input class="finput ss-input" id="ps-16" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-18">Kids 18</label><input class="finput ss-input" id="ps-18" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-20">Kids 20</label><input class="finput ss-input" id="ps-20" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-22">Kids 22</label><input class="finput ss-input" id="ps-22" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-24">Kids 24</label><input class="finput ss-input" id="ps-24" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-26">Kids 26</label><input class="finput ss-input" id="ps-26" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><label class="ss-lbl" for="ps-28">Kids 28</label><input class="finput ss-input" id="ps-28" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">XS</span><input class="finput ss-input" id="ps-XS" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">S</span><input class="finput ss-input" id="ps-S" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">M</span><input class="finput ss-input" id="ps-M" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">L</span><input class="finput ss-input" id="ps-L" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">XL</span><input class="finput ss-input" id="ps-XL" type="number" min="0" step="1" value="0"></div>
+            <div class="ss-item"><span class="ss-lbl">XXL</span><input class="finput ss-input" id="ps-XXL" type="number" min="0" step="1" value="0"></div>
+          </div>
+        </div>
+</div></details><details class="fg full admin-form-section"><summary>Categorie en zichtbaarheid</summary><div class="admin-section-fields">        <div class="fg full" id="p-kits-path-row" style="display:none">
           <label class="flabel">Kits-map (sync)</label>
           <input class="finput" id="p-kits-path" type="text" readonly style="background:var(--bg);color:var(--ink2);cursor:default" title="Via kits/-sync — opnieuw syncen om afbeeldingen te wijzigen">
         </div>
@@ -660,47 +706,7 @@ if ($auth) {
           </select>
         </div>
         <div class="fg" style="display:none"><label class="flabel">Emoji (als er geen foto is)</label><input class="finput" id="p-emoji" placeholder="👕" maxlength="4"></div>
-        <div class="fg"><label class="flabel">Prijs (€) *</label><input class="finput" id="p-price" type="number" step="0.01" min="0" placeholder="29.99"></div>
-        <div class="fg full">
-          <label class="flabel">Voorraad per maat <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— totaal wordt automatisch berekend</span></label>
-          <div class="ss-stock-card">
-            <div class="ss-qs">
-              <span class="ss-qs-lbl">Snel invullen</span>
-              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(1)">1× per maat</button>
-              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(2)">2× per maat</button>
-              <button type="button" class="ss-qs-btn" onclick="fillStockPreset(5)">5× per maat</button>
-              <button type="button" class="ss-qs-btn danger" onclick="fillStockPreset(0)">Alles 0</button>
-            </div>
-          </div>
-          <div class="size-stock-grid">
-            <div class="ss-item"><span class="ss-lbl">XS</span><input class="finput ss-input" id="ss-XS" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item"><span class="ss-lbl">S</span><input class="finput ss-input" id="ss-S" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item"><span class="ss-lbl">M</span><input class="finput ss-input" id="ss-M" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item"><span class="ss-lbl">L</span><input class="finput ss-input" id="ss-L" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item"><span class="ss-lbl">XL</span><input class="finput ss-input" id="ss-XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item"><span class="ss-lbl">XXL</span><input class="finput ss-input" id="ss-XXL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">2XL</span><input class="finput ss-input" id="ss-2XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">3XL</span><input class="finput ss-input" id="ss-3XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-            <div class="ss-item ss-item--fan-only"><span class="ss-lbl">4XL</span><input class="finput ss-input" id="ss-4XL" type="number" min="0" step="1" value="0" oninput="recalcTotalStock()"></div>
-          </div>
-          <div class="ss-total">Voorraad totaal: <strong id="ss-total-val">0</strong></div>
-        </div>
-        <div class="fg full" style="padding-top:18px;border-top:1px solid var(--line);margin-top:4px">
-          <label class="flabel">Player-versie <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— laat prijs leeg én voorraad 0 als dit product geen player-versie heeft</span></label>
-          <div style="margin:8px 0 12px;max-width:220px">
-            <label class="flabel">Player-prijs (€)</label>
-            <input class="finput" id="p-player-price" type="number" step="0.01" min="0" placeholder="bijv. 39.99">
-          </div>
-          <label class="flabel">Player-voorraad per maat <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— player heeft geen 2XL/3XL/4XL</span></label>
-          <div class="size-stock-grid">
-            <div class="ss-item"><span class="ss-lbl">XS</span><input class="finput ss-input" id="ps-XS" type="number" min="0" step="1" value="0"></div>
-            <div class="ss-item"><span class="ss-lbl">S</span><input class="finput ss-input" id="ps-S" type="number" min="0" step="1" value="0"></div>
-            <div class="ss-item"><span class="ss-lbl">M</span><input class="finput ss-input" id="ps-M" type="number" min="0" step="1" value="0"></div>
-            <div class="ss-item"><span class="ss-lbl">L</span><input class="finput ss-input" id="ps-L" type="number" min="0" step="1" value="0"></div>
-            <div class="ss-item"><span class="ss-lbl">XL</span><input class="finput ss-input" id="ps-XL" type="number" min="0" step="1" value="0"></div>
-            <div class="ss-item"><span class="ss-lbl">XXL</span><input class="finput ss-input" id="ps-XXL" type="number" min="0" step="1" value="0"></div>
-          </div>
-        </div>
+
         <input type="hidden" id="p-stock">
         <div class="fg"><label class="flabel">Badge</label>
           <select class="fselect" id="p-badge">
@@ -719,6 +725,7 @@ if ($auth) {
             <span>Op voorraad <span style="font-size:12px;color:var(--ink3);font-weight:400">— levering 1–2 dagen</span></span>
           </label>
         </div>
+      </div></details>
       </div>
       <input type="hidden" id="p-id">
       <div class="pm-actions">
@@ -733,16 +740,9 @@ if ($auth) {
 
 <script>
 /* Server-injecties (enige PHP-in-JS). Overige admin-JS: js/admin.js */
-const KBE_EMAILJS_PUBLIC_KEY = <?= json_encode((string)EMAILJS_PK, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const EJSVC_ORDER = <?= json_encode((string)EMAILJS_SVC_ORDER, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const EJSVC_RESTOCK = <?= json_encode((string)EMAILJS_SVC_RESTOCK, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const EJTPL = <?= json_encode((string)EMAILJS_TPL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 const CSRF_TOKEN = <?= json_encode((string)($_SESSION['csrf_token'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+const ADMIN_DEFAULT_PRINT_FEE = <?= (float)$cfg['custom_printing_price'] ?>;
 let productsCache = <?= json_encode($_allProducts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE) ?: '[]' ?>;
-/** Admin inbox — BCC copy when sending payment mail (must match optional “Bcc” field in EmailJS template, e.g. {{bcc}}) */
-const ADMIN_NOTIFY_EMAIL  = <?= json_encode(ADMIN_NOTIFY_EMAIL, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const EMAIL_PUBLIC_BASE   = <?= json_encode(rtrim($cfg['public_site_url'] ?? '', '/'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const EMAILJS_RESTOCK_TPL = <?= json_encode((string)EMAILJS_RESTOCK, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 <script defer src="<?= kits_asset('js/product-classify.js') ?>"></script><script defer src="<?= kits_asset('js/admin.js') ?>"></script>
 

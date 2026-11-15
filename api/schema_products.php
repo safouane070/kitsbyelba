@@ -67,4 +67,17 @@ function ensure_products_kits_path_column(PDO $pdo): void
             // Column already exists or cannot be added
         }
     }
+
+    // Nullable metadata: existing catalog and product IDs stay intact.
+    foreach ([
+        'version' => "VARCHAR(10) NOT NULL DEFAULT ''",
+        'cat_cover' => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'kit_group' => 'VARCHAR(160) DEFAULT NULL',
+        'variant_label' => 'VARCHAR(80) DEFAULT NULL',
+        'print_mode' => "VARCHAR(12) NOT NULL DEFAULT 'auto'",
+        'custom_print_price' => 'DECIMAL(10,2) DEFAULT NULL',
+    ] as $column => $definition) {
+        $chk->execute([$schema, 'products', $column]);
+        if ((int)$chk->fetchColumn() === 0) $pdo->exec("ALTER TABLE products ADD COLUMN $column $definition");
+    }
 }

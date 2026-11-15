@@ -96,7 +96,7 @@
 
 .hcard-badge{
   position:absolute;top:12px;right:12px;
-  font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;
+  font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;
 }
 
 .hcard-badge.new{background:var(--accent);color:#fff}
@@ -116,11 +116,10 @@
 
 .shop-voorraad-lede{margin:0 0 22px;padding:0;max-width:56rem;border:1px solid var(--line);border-radius:10px;background:var(--white);box-shadow:0 2px 14px rgba(28,26,23,.06);overflow:hidden}
 
-.shop-voorraad-inner{display:flex;gap:14px;align-items:flex-start;padding:16px 18px 16px 14px;border-left:4px solid var(--accent)}
+.shop-voorraad-inner{display:flex;gap:14px;align-items:flex-start;padding:16px 18px}
 
-.shop-voorraad-lede--out .shop-voorraad-inner{border-left-color:#b45309}
 
-.shop-voorraad-ico{flex-shrink:0;width:40px;height:40px;border-radius:10px;background:linear-gradient(145deg,rgba(24,26,23,.10),rgba(24,26,23,.05));display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
+.shop-voorraad-ico{flex-shrink:0;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1}
 
 .shop-voorraad-lede--out .shop-voorraad-ico{background:linear-gradient(145deg,rgba(180,83,9,.12),rgba(180,83,9,.05))}
 
@@ -191,6 +190,8 @@
   transition:transform .18s ease,box-shadow .2s ease,border-color .2s ease,color .2s ease,background .2s ease;
 }
 
+/* zichtbaar 34px, raakvlak 46px voor duimen */
+.pwish-btn::after{content:"";position:absolute;inset:-6px;border-radius:50%}
 .pwish-btn:hover{border-color:rgba(185,28,28,.35);color:#b91c1c;transform:translateY(-1px)}
 
 .pwish-btn:active{transform:scale(.95)}
@@ -210,7 +211,7 @@
 
 .pbadge{
   position:absolute;top:14px;left:14px;z-index:1;
-  font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;
+  font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;
 }
 
 .pbadge.new{background:var(--accent);color:#fff}
@@ -221,7 +222,7 @@
 
 .pbody{padding:16px 16px 18px;flex:1;display:flex;flex-direction:column}
 
-.pleague{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.pleague{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
 
 .pname{
   font-family:var(--font-display);font-size:20px;font-weight:600;
@@ -490,7 +491,7 @@
 .ccheck{
   width:68px;height:68px;background:var(--accent);border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-size:28px;
-  margin-bottom:24px;animation:cpop .5s cubic-bezier(.175,.885,.32,1.275) both;
+  margin-bottom:24px;animation:cpop .5s cubic-bezier(.22,1,.36,1) both;
 }
 
 .ctitle{

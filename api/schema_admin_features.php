@@ -42,7 +42,13 @@ function ensure_admin_features_schema(PDO $pdo): void
             // ignore if race
         }
     }
-    $ensureOrderColumn('tracking_number', "tracking_number VARCHAR(64) NULL AFTER admin_note");
+    $ensureOrderColumn('tracking_number', "tracking_number VARCHAR(512) NULL AFTER admin_note");
+    $len = $pdo->prepare('SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND COLUMN_NAME=?');
+    $len->execute([$schema,'orders','tracking_number']);
+    if ((int)$len->fetchColumn() < 512) $pdo->exec('ALTER TABLE orders MODIFY tracking_number VARCHAR(512) NULL');
+    $ensureOrderColumn('shipping_email_hash', 'shipping_email_hash VARCHAR(64) NULL');
+    $ensureOrderColumn('shipping_email_sent_at', 'shipping_email_sent_at DATETIME NULL');
+    $ensureOrderColumn('shipping_email_pending_at', 'shipping_email_pending_at DATETIME NULL');
     $ensureOrderColumn('coupon_code', "coupon_code VARCHAR(50) NULL AFTER notes");
     $ensureOrderColumn('discount', "discount DECIMAL(10,2) NOT NULL DEFAULT 0.00 AFTER coupon_code");
     $ensureOrderColumn('user_id', "user_id INT UNSIGNED NULL FIRST");

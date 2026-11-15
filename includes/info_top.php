@@ -7,13 +7,17 @@
  */
 require_once __DIR__ . '/asset.php';
 $__infoBase = rtrim((string)($cfg['public_site_url'] ?? ''), '/');
-$__infoCanon = $__infoBase !== '' ? $__infoBase . '/' . $infoPath : '';
+$__infoCanon = ($__infoBase !== '' && empty($infoNoindex)) ? $__infoBase . '/' . $infoPath : '';
 $__e = static fn($s) => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="nl">
 <head>
 <meta charset="UTF-8">
+<?php if (!empty($infoNoindex)): /* 404: relatieve assets moeten ook op /a/b/c laden */ ?>
+<base href="<?= $__e($__infoBase !== '' ? $__infoBase . '/' : '/') ?>">
+<meta name="robots" content="noindex">
+<?php endif; ?>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="images/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">

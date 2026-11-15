@@ -144,6 +144,7 @@ if ($seoImage !== '') {
 <link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/responsive-global.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/cart-shared.css') ?>">
 <script defer src="<?= kits_asset('js/kbe-ios-helpers.js') ?>"></script>
 </head>
 <body<?= $pdpGone ? ' data-pdp-gone="1"' : '' ?>>
@@ -158,7 +159,7 @@ if ($seoImage !== '') {
     <div class="gallery">
       <div class="main-img-box" id="mainBox">
         <button type="button" class="garr prev" onclick="shiftImg(-1)" aria-label="Vorige productafbeelding">‹</button>
-        <img class="main-img" id="mainImg"<?php if ($pdpImgSrc !== ''): ?> src="<?= htmlspecialchars($pdpImgSrc, ENT_QUOTES, 'UTF-8') ?>" fetchpriority="high"<?php endif; ?> alt="<?= htmlspecialchars($seoName !== '' ? $seoName . ' — voetbalshirt' : 'Voetbalshirt', ENT_QUOTES, 'UTF-8') ?>">
+        <img class="main-img" id="mainImg" role="button" tabindex="0" aria-label="Productafbeelding vergroten" aria-haspopup="dialog" aria-controls="lightbox"<?php if ($pdpImgSrc !== ''): ?> src="<?= htmlspecialchars($pdpImgSrc, ENT_QUOTES, 'UTF-8') ?>" fetchpriority="high"<?php endif; ?> alt="<?= htmlspecialchars($seoName !== '' ? $seoName . ' — voetbalshirt' : 'Voetbalshirt', ENT_QUOTES, 'UTF-8') ?>">
         <button type="button" class="garr next" onclick="shiftImg(1)" aria-label="Volgende productafbeelding">›</button>
         <button type="button" class="pdp-wish-btn" id="pdpWishBtn" onclick="togglePdpWishlist()" aria-pressed="false" aria-label="Toevoegen aan wishlist" title="Wishlist">♥</button>
       </div>
@@ -171,7 +172,14 @@ if ($seoImage !== '') {
       <p class="stock-note <?= $pdpStock[0] ?>" id="pStock"><?= htmlspecialchars($pdpStock[1], ENT_QUOTES, 'UTF-8') ?></p>
       <p id="pdpLeverNote" class="pdp-lever-note" hidden></p>
 
-      <div class="lbl" id="versieLbl" hidden>Versie</div>
+      <section class="kit-choices" id="kitChoices" hidden aria-labelledby="kitChoiceTitle">
+        <h2 id="kitChoiceTitle">Kies je bedrukking</h2>
+        <div id="kitPlayerChoices" class="kit-player-choices"></div>
+        <p class="kit-choice-hint">Kies daarna je maat.</p>
+      </section>
+      <div class="kit-print-included" id="kitPrintIncluded" hidden></div>
+      <a id="kitCustomRequest" class="kit-custom-request" hidden target="_blank" rel="noopener">Eigen naam en nummer? Vraag naar de mogelijkheden</a>
+      <div class="lbl" id="versieLbl" hidden>Uitvoering van het shirt</div>
       <div class="versie-row" id="versieRow" hidden></div>
       <div class="lbl lbl-row"><span>Maat</span><button type="button" class="sg-link" onclick="document.getElementById('sizeGuideDlg').showModal()">Maattabel</button></div>
       <div class="sizes" id="sizes"></div>
@@ -211,20 +219,27 @@ if ($seoImage !== '') {
         <p class="stock-notify-fb" id="stockNotifyFb"></p>
       </div>
 
+      <div id="customPrintFields">
+      <p id="anotherShirtNotice" class="pdp-repeat-notice" hidden role="status"></p>
+      <p id="pPrintCost" class="pdp-print-cost"></p>
       <label class="lbl" for="printName">Naam op de rug (max. 15 tekens)</label>
       <input class="inp" id="printName" placeholder="bijv. Palmer" maxlength="15" autocomplete="off">
       <label class="lbl" for="printNumber">Nummer (1–99)</label>
       <input class="inp" id="printNumber" placeholder="bijv. 10" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
+      </div>
       <label class="lbl" for="printBadges">Badges (optioneel)</label>
       <select class="inp" id="printBadges">
         <option value="">Geen badge</option>
       </select>
 
+      <p id="kitSelectionSummary" class="kit-selection-summary" aria-live="polite"></p>
+      <p id="pOrderPrice" class="pdp-order-price" aria-live="polite" aria-atomic="true"></p>
       <div class="qtyrow">
         <div class="qty"><button type="button" onclick="chgQty(-1)" aria-label="Aantal verlagen">−</button><span id="qtyV">1</span><button type="button" onclick="chgQty(1)" aria-label="Aantal verhogen">+</button></div>
         <button type="button" class="cta" id="addBtn" onclick="addToCart()">In winkelwagen</button>
       </div>
-      <div class="small" id="addMsg">Bedrukking (naam en/of nummer): <strong>één</strong> meerprijs van €<?= number_format((float)$cfg['custom_printing_price'],2,',','') ?> per shirt. Badge/patch (indien gekozen): +€<?= number_format((float)($cfg['badge_extra_price'] ?? 3),2,',','') ?> per shirt.</div>
+      <p id="samePrintHint" class="pdp-same-print-hint" hidden>Deze shirts krijgen dezelfde naam en hetzelfde nummer. Voor verschillende namen: kies aantal 1, voeg dit shirt toe en kies in je mand “Nog één met andere naam”.</p>
+
       <div class="pdp-trust-row" aria-label="Levering en service">
         <span>Verzending vanaf €<?= (int)$cfg['free_shipping_from'] ?> gratis (NL)</span>
         <span>·</span>
@@ -238,12 +253,12 @@ if ($seoImage !== '') {
   </div>
 
   <div class="sections">
-    <div class="sec"><h2>Productomschrijving</h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></div>
-    <div class="sec"><h2>Pasvorm</h2><p id="sFit">—</p></div>
-    <div class="sec"><h2>Maatadvies</h2><p id="sSizeAdvice">—</p></div>
-    <div class="sec"><h2>Materiaal</h2><p id="sMaterial">—</p></div>
-    <div class="sec"><h2>Verzending</h2><p id="sShipping">—</p></div>
-    <div class="sec"><h2>Verzorging</h2><p id="sCare">—</p></div>
+    <section class="sec kit-info-detail"><h2>Productomschrijving</h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></section>
+    <section class="sec kit-info-detail"><h2>Pasvorm</h2><p id="sFit">—</p></section>
+    <section class="sec kit-info-detail"><h2>Maatadvies</h2><p id="sSizeAdvice">—</p></section>
+    <section class="sec kit-info-detail"><h2>Materiaal</h2><p id="sMaterial">—</p></section>
+    <section class="sec kit-info-detail"><h2>Verzending</h2><p id="sShipping">—</p></section>
+    <section class="sec kit-info-detail"><h2>Verzorging</h2><p id="sCare">—</p></section>
   </div>
 
   <div class="reco">
@@ -264,33 +279,27 @@ if ($seoImage !== '') {
 </div>
 
 <div class="pdp-cart-bg" id="pcbg" onclick="closePdpCart()"></div>
-<aside class="pdp-cart" id="pcart">
+<aside class="pdp-cart kbe-cart" id="pcart">
   <div class="pdp-cart-head">
-    <span class="pdp-cart-title" id="pcartTitle">Mijn artikelen • 0</span>
+    <span class="pdp-cart-title" id="pcartTitle">Winkelwagen · 0</span>
     <button type="button" class="pdp-cart-close" onclick="closePdpCart()" aria-label="Sluiten">✕</button>
   </div>
-  <div class="pdp-cart-body" id="pcartBody"><div class="pdp-empty">Je winkelwagen is leeg.<br><button type="button" class="pdp-empty-cta" onclick="closePdpCart()">Terug naar winkelen</button></div></div>
-  <div class="pdp-cart-foot">
-    <div class="pdp-coupon">
+  <div class="kbe-cart-scroll"><div class="pdp-cart-body" id="pcartBody"><div class="pdp-empty">Je winkelwagen is leeg.<br><button type="button" class="pdp-empty-cta" onclick="closePdpCart()">Terug naar winkelen</button></div></div><div class="kbe-cart-details" id="pdpCartDetails"><div class="kbe-cart-money"><div class="pdp-total"><span>Subtotaal</span><span id="pcartTotal">€0,00</span></div><div class="pdp-discount" id="pcDiscount" style="display:none"><span id="pcDiscountLabel">Korting</span><span id="pcDiscountAmt">-€0,00</span></div><div class="pdp-total"><span>Verzending</span><span id="pcartShipping">€0,00</span></div></div><details class="kbe-cart-coupon" id="pdpCartCoupon"><summary>Kortingscode toevoegen</summary><div class="pdp-coupon">
       <div class="pdp-coupon-row">
-        <input id="pcCouponInput" placeholder="Kortingscode">
+        <input id="pcCouponInput" placeholder="Kortingscode" aria-label="Kortingscode">
         <button type="button" onclick="applyPdpCoupon()">Toepassen</button>
       </div>
       <div class="pdp-coupon-fb" id="pcCouponFb"></div>
       <button type="button" id="pcCouponRemoveBtn" class="pdp-coupon-remove" onclick="removePdpCoupon()">Korting wijzigen of verwijderen</button>
-    </div>
-    <div class="pdp-discount" id="pcDiscount" style="display:none"><span id="pcDiscountLabel">Korting</span><span id="pcDiscountAmt">-€0,00</span></div>
-    <div class="pdp-total"><span>Totaal</span><span id="pcartTotal">€0,00</span></div>
-    <button type="button" class="pdp-check" onclick="goToCart()" style="display:inline-flex;align-items:center;justify-content:center;gap:8px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>Naar afrekenen</button>
-    <button type="button" class="pdp-note" onclick="closePdpCart()" style="background:none;border:none;cursor:pointer;width:100%;padding:10px 0;font-family:inherit;font-size:12px;color:#888;font-weight:700">← Verder winkelen</button>
-  </div>
+    </div></details><div class="cart-actions"><button type="button" class="cart-continue-btn" onclick="closePdpCart()">Verder winkelen</button><button type="button" class="cart-clear-btn" onclick="pdpClearCart()">Leegmaken</button></div></div></div>
+  <div class="pdp-cart-foot"><div class="pdp-total cart-grand-total"><span>Totaal</span><span id="pcartGrandTotal">€0,00</span></div><button type="button" class="pdp-check" onclick="goToCart()">Verder met bestellen</button><p class="cart-checkout-note">Je betaalt daarna met een Tikkie via WhatsApp.</p></div>
 </aside>
 
-<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Productafbeeldingen" aria-hidden="true" onclick="closeLightbox()">
   <button type="button" class="lb-arr prev" onclick="event.stopPropagation();shiftImg(-1);openLightbox()" aria-label="Vorige afbeelding">‹</button>
   <button type="button" class="lb-arr next" onclick="event.stopPropagation();shiftImg(1);openLightbox()" aria-label="Volgende afbeelding">›</button>
   <button type="button" class="close" onclick="closeLightbox();event.stopPropagation()" aria-label="Lightbox sluiten">✕</button>
-  <img id="lbImg" alt="Vergrote afbeelding">
+  <img id="lbImg" alt="Vergrote afbeelding" onclick="event.stopPropagation()">
 </div>
 
 <dialog class="sg-dialog" id="sizeGuideDlg" aria-labelledby="sgTitle">
@@ -308,6 +317,8 @@ if ($seoImage !== '') {
 let CONFIG = {
   whatsapp:'<?= htmlspecialchars($pdpWaDigits, ENT_QUOTES, 'UTF-8') ?>',
   customPrintingPrice: <?= (float)$cfg['custom_printing_price'] ?>,
+  freeShippingFrom: <?= (float)$cfg['free_shipping_from'] ?>,
+  shippingCost: <?= (float)$cfg['shipping_cost'] ?>,
   badgeExtraPrice: <?= (float)($cfg['badge_extra_price'] ?? 3) ?>
 };
 </script>

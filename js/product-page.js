@@ -1,3 +1,4 @@
+let pdpCouponRevision = 0;
 function kbeWaDigits() {
   const d = String(CONFIG.whatsapp || '31684446255').replace(/\D/g, '');
   return d || '31684446255';
@@ -53,26 +54,7 @@ function togglePdpWishlist() {
   }
 }
 
-function initKbeNavToggleAria() {
-  const cb = document.getElementById('kbeNavToggle');
-  const ham = document.getElementById('ham');
-  const nav = document.getElementById('navLinks');
-  if (!cb || !ham || !nav) return;
-  const sync = () => ham.setAttribute('aria-expanded', cb.checked ? 'true' : 'false');
-  cb.addEventListener('change', sync);
-  // role="button" op het label: ook met Enter/spatie te bedienen
-  ham.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cb.checked = !cb.checked; sync(); } });
-  nav.querySelectorAll('a').forEach((a) => {
-    a.addEventListener('click', () => {
-      cb.checked = false;
-      sync();
-    });
-  });
-  // Escape sluit het menu; zoeken roept kbeCloseNav() aan zodat menu + zoekvenster nooit samen open staan
-  window.kbeCloseNav = () => { if (cb.checked) { cb.checked = false; sync(); } };
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cb.checked) { window.kbeCloseNav(); ham.focus(); } });
-  sync();
-}
+function initKbeNavToggleAria() { if (window.kbeInitMenu) window.kbeInitMenu(); }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initKbeNavToggleAria);
 } else {
@@ -131,6 +113,7 @@ function isKidsProduct(p){
   if (!p) return false;
   const name = String(p.name || '').toLowerCase();
   const desc = String(p.description || '').toLowerCase();
+  if (String(p.cat || '').toLowerCase() === 'kids') return true;
   if (name.includes('retro kids')) return true;
   if (name.includes('kids kit') || name.includes(' kids ') || /\bkids\b/.test(name)) return true;
   if (/\bkids\b/.test(desc)) return true;
@@ -188,16 +171,17 @@ function productHasPlayer(p){
   const ps = p.player_stock_sizes;
   return !!(ps && typeof ps === 'object' && Object.values(ps).some(q => Number(q) > 0));
 }
-function maxQtyForProductSize(p, sizeStr){
+function maxQtyForProductSize(p, sizeStr, version = pickedVersion){
   if (!p || !sizeStr) return 0;
-  const ss = versionStockSizes(p, pickedVersion);
+  const ss = versionStockSizes(p, version);
   if (ss && typeof ss === 'object') {
-    if (sizeStr === 'XXL') {
+    if (sizeStr === 'XXL' || sizeStr === '2XL') {
       return Math.max(0, Math.floor(Number(ss.XXL || 0) + Number(ss['2XL'] || 0)));
     }
     if (Object.prototype.hasOwnProperty.call(ss, sizeStr)) {
       return Math.max(0, Math.floor(Number(ss[sizeStr]) || 0));
     }
+    return 0;
   }
   return Math.max(0, Math.floor(Number(p.stock) || 0));
 }
@@ -216,11 +200,8 @@ function pdpPrintingMatch(i, po, pn, pnum, pb){
     (i.print_badges || '') === pb;
 }
 function pdpQtyUsedForVariant(pId, sizeStr, po, pn, pnum, pb, version){
-  const ver = version || 'fan';
-  return pdpCart.reduce((s, i) => {
-    if (i.id !== pId || i.size !== sizeStr || (i.version || 'fan') !== ver || !pdpPrintingMatch(i, po, pn, pnum, pb)) return s;
-    return s + Number(i.qty || 0);
-  }, 0);
+  const p = PRODUCTS.find(x => Number(x.id) === Number(pId));
+  return p ? kitCartQtyUsed(p, sizeStr, version || 'fan', pdpCart) : 0;
 }
 function clampPdpCartToStock(){
   let changed = false;
@@ -228,7 +209,7 @@ function clampPdpCartToStock(){
     const item = pdpCart[i];
     const p = PRODUCTS.find(x => x.id === item.id);
     if (!p) continue;
-    const max = maxQtyForProductSize(p, item.size);
+    const max = Math.max(0, maxQtyForProductSize(p, item.size, item.version || 'fan') - kitCartQtyUsed(p, item.size, item.version || 'fan', pdpCart, item));
     if (item.qty > max) {
       item.qty = max;
       changed = true;
@@ -248,27 +229,27 @@ function unitBadgeExtraPdp() {
 }
 /** Stukprijs incl. bedrukking/badge — zelfde regels als addToCart en place-order.php. */
 function pdpUnitPrice(f){
-  const printAdd = f.printing_option === 'custom' && (f.print_name || f.print_number) ? Number(CONFIG.customPrintingPrice || 5) : 0;
+  const printAdd = (kitPrintMode(P) === 'custom' || (f.printing_option === 'custom' && (f.print_name || f.print_number))) ? kitPrintFee(P, CONFIG.customPrintingPrice ?? 5) : 0;
   const badgeAdd = f.printing_option === 'custom' && f.print_badges ? unitBadgeExtraPdp() : 0;
-  return { unit: versionPrice(P, pickedVersion) + printAdd + badgeAdd, extra: printAdd + badgeAdd };
+  return { unit: versionPrice(P, pickedVersion) + printAdd + badgeAdd, extra: printAdd + badgeAdd, printing: printAdd, badge: badgeAdd };
 }
 /** Prijs live bijwerken zodra de klant naam/nummer/badge invult: geen verrassing in de winkelwagen. */
 function updatePdpPrice(){
   const el = document.getElementById('pPrice');
   if (!el || !P) return;
   const f = getPendingPrintFields();
-  const { unit, extra } = pdpUnitPrice(f);
+  syncSamePrintHint();
+  const { unit, badge = 0 } = pdpUnitPrice(f);
   el.textContent = eur(unit);
-  if (extra > 0) {
-    const note = document.createElement('span');
-    note.className = 'price-extra';
-    note.textContent = 'incl. ' + eur(extra) + ((f.print_name || f.print_number) ? (f.print_badges ? ' bedrukking & badge' : ' bedrukking') : ' badge');
-    el.appendChild(note);
-  }
+  const nearbyPrice = document.getElementById('pOrderPrice');
+  if (nearbyPrice) nearbyPrice.textContent = eur(unit) + ' per shirt';
+  const printCost = document.getElementById('pPrintCost');
+  if (printCost) printCost.textContent = 'Je eigen naam, nummer of allebei: ' + eur(kitPrintFee(P, CONFIG.customPrintingPrice ?? 5)) + ' extra per shirt.' + (badge > 0 ? ' Je badge kost ' + eur(badge) + ' extra.' : '');
 }
 function getPendingPrintFields(){
-  const pn = (document.getElementById('printName').value || '').trim().slice(0,15);
-  const num = (document.getElementById('printNumber').value || '').trim().replace(/\D/g,'').slice(0,4);
+  const fixed = P && ['fixed','none'].includes(kitPrintMode(P));
+  const pn = fixed ? '' : (document.getElementById('printName').value || '').trim().slice(0,15);
+  const num = fixed ? '' : (document.getElementById('printNumber').value || '').trim().replace(/\D/g,'').slice(0,2);
   const badges = (document.getElementById('printBadges').value || '').trim();
   const custom = !!(pn || num || badges);
   return {
@@ -308,6 +289,7 @@ function productImgSrc(file){
   let s = String(file).trim().replace(/\\/g,'/').replace(/^\/+/,'');
   if(/^https?:\/\//i.test(s)) return s;
   const enc = (seg) => encodeURIComponent(seg);
+  if (/^kits\//i.test(s)) return s.split('/').filter(Boolean).map(enc).join('/');
   const prefix = 'uploads/products/';
   while(s.toLowerCase().startsWith(prefix)) s = s.slice(prefix.length);
   if(!s) return '';
@@ -381,6 +363,10 @@ Promise.all([
   clampPdpCartToStock();
   renderProduct();
   renderPdpCart();
+  const repeatQuery = new URLSearchParams(location.search);
+  if (repeatQuery.get('another') === '1' && kitAnotherNameHref(P, {})) {
+    configureAnotherShirt({size:repeatQuery.get('size'), version:repeatQuery.get('version')});
+  }
 });
 
 /** Zelfde prijslogica als place-order.php: bedrukking (naam/nummer) + optionele badge. */
@@ -394,9 +380,9 @@ function recalcPdpCartLinePrices() {
     const pn = String(i.print_name || '').trim();
     const num = String(i.print_number || '').trim();
     const bd = String(i.print_badges || '').trim();
-    const printAdd = opt === 'custom' && (pn || num) ? Number(CONFIG.customPrintingPrice || 5) : 0;
+    const printAdd = opt === 'custom' && (pn || num) ? kitPrintFee(p, CONFIG.customPrintingPrice ?? 5) : 0;
     const badgeAdd = opt === 'custom' && bd ? unitBadgeExtraPdp() : 0;
-    const expected = Number(p.price) + printAdd + badgeAdd;
+    const expected = versionPrice(p, i.version || 'fan') + printAdd + badgeAdd;
     if (Math.abs(Number(i.price) - expected) > 0.005) {
       i.price = expected;
       changed = true;
@@ -515,7 +501,8 @@ function syncPdpAddButtons() {
   const addBtn = document.getElementById('addBtn');
   const stickyBtn = document.getElementById('stickyAddBtn');
   addBtn.disabled = totalOut;
-  addBtn.textContent = totalOut ? 'Niet op voorraad' : 'In winkelwagen';
+  addBtn.textContent = totalOut ? 'Niet op voorraad' : pickedSize ? 'In winkelwagen' : 'Kies je maat';
+  syncKitSummary();
   addBtn.style.background = '';
   if (stickyBtn) {
     stickyBtn.disabled = totalOut;
@@ -541,9 +528,11 @@ function renderVersionToggle(){
   const row = document.getElementById('versieRow');
   const lbl = document.getElementById('versieLbl');
   if (!row || !lbl) return;
-  // Fan/Player is overal beschikbaar: toggle altijd tonen.
-  lbl.hidden = false; row.hidden = false;
-  const opts = [{ key: 'fan', label: 'Fan' }, { key: 'player', label: 'Player' }];
+  // Do not offer a second version unless the catalog explicitly defines it.
+  const hasPlayer = productHasPlayer(P);
+  lbl.hidden = !hasPlayer; row.hidden = !hasPlayer;
+  if (!hasPlayer) { row.innerHTML = ''; return; }
+  const opts = [{ key: 'fan', label: 'Fan (standaard)' }, { key: 'player', label: 'Player-uitvoering' }];
   row.innerHTML = opts.map(o => {
     const on = pickedVersion === o.key ? ' on' : '';
     const price = versionPrice(P, o.key);
@@ -562,7 +551,49 @@ function pickVersion(v){
   const qv = document.getElementById('qtyV'); if (qv) qv.textContent = '1';
   renderProduct();
 }
+function renderKitChoices() {
+  const n = splitPlayerName(P.name);
+  const members = kitFamilyMembers(P, PRODUCTS);
+  const section = document.getElementById('kitChoices');
+  section.hidden = !n.player && members.length < 2;
+  document.getElementById('kitPlayerChoices').innerHTML = members.map(x => {
+    const part = splitPlayerName(x.name);
+    const label = kitVariantLabel(x);
+    const on = x.id === P.id;
+    const sizes = kitAvailableSizes([x]);
+    const price = Number(x.price) + (kitPrintMode(x) === 'custom' ? kitPrintFee(x, CONFIG.customPrintingPrice ?? 5) : 0);
+    return '<a class="kit-player-choice' + (on ? ' is-selected' : '') + '" href="product.php?slug=' + encodeURIComponent(shareSlug(x)) + '"' + (on ? ' aria-current="page"' : '') + '><strong>' + escHtml(label) + '</strong><span>' + escHtml(eur(price) + ' · ' + (sizes.length ? sizes.join(' · ') : 'Uitverkocht')) + '</span></a>';
+  }).join('');
+  const fixed = ['fixed','none'].includes(kitPrintMode(P));
+  const fields = document.getElementById('customPrintFields');
+  fields.hidden = fixed;
+  ['printName','printNumber'].forEach(id => { const el = document.getElementById(id); el.disabled = fixed; if (fixed) el.value = ''; });
+  const included = document.getElementById('kitPrintIncluded');
+  included.hidden = !fixed;
+  included.textContent = kitPrintMode(P) === 'fixed' ? kitVariantLabel(P) + ' is inbegrepen in de prijs. Je ontvangt deze spelersbedrukking.' : 'Je ontvangt dit shirt zonder naam en nummer.';
+  const own = members.some(x => ['optional','custom'].includes(kitPrintMode(x)));
+  document.getElementById('kitCustomRequest').hidden = own;
+  document.getElementById('kitCustomRequest').href = 'https://wa.me/' + kbeWaDigits() + '?text=' + encodeURIComponent('Hoi! Ik wil ' + (P.kit_group || n.kit) + ' met mijn eigen naam en nummer. Is dat mogelijk?');
+}
+function syncKitSummary() {
+  if (!P) return;
+  const n = splitPlayerName(P.name);
+  const el = document.getElementById('kitSelectionSummary');
+  if (el) el.textContent = pickedSize
+    ? (n.player ? n.player + ' #' + n.num + ' · ' : '') + 'Maat ' + pickedSize + ' · ' + (parseInt(P.in_voorraad,10) === 1 ? 'Levering 1–2 werkdagen' : 'Nabestelling 7–12 werkdagen')
+    : 'Kies je maat om verder te gaan.';
+}
+function getPdpSizes(p, version) {
+  const stock = versionStockSizes(p, version);
+  if (isKidsProduct(p) && stock) {
+    const numeric = Object.keys(stock).filter(s => /^\d{2,3}$/.test(s)).sort((a, b) => Number(a) - Number(b));
+    if (numeric.length) return numeric;
+  }
+  const adult = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+  return stock && version !== 'player' ? [...adult, '3XL', '4XL'] : adult;
+}
 function renderProduct(){
+  renderKitChoices();
   const snp = document.getElementById('stockNotifyPanel');
   if (snp) {
     snp.classList.remove('on');
@@ -583,13 +614,8 @@ function renderProduct(){
   stockEl.className = 'stock-note ' + stock.key;
   stockEl.textContent = stock.label;
   const ss = versionStockSizes(P, pickedVersion);
-  const baseSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  /* 2XL = zelfde maat als XXL in voorraad-JSON; één knop, voorraad optellen */
-  const fanOnlyLarge = ['3XL', '4XL'];
   const isPlayer = (pickedVersion === 'player');
-  const allSizes = ss && !isPlayer
-    ? [...baseSizes, ...fanOnlyLarge]
-    : baseSizes;
+  const allSizes = getPdpSizes(P, pickedVersion);
   syncPdpAddButtons();
   renderBadgeOptions(P);
   const kChart = document.getElementById('kidsJerseyChartPdp');
@@ -614,47 +640,100 @@ function renderProduct(){
   gallery = orderedImages(P);
   gi = 0;
   renderGallery();
-  document.getElementById('sDesc').textContent = P.description || 'Nog geen productomschrijving.';
-  document.getElementById('sFit').textContent = P.fit_info || 'Standaard pasvorm.';
-  document.getElementById('sSizeAdvice').textContent = P.size_advice || 'Bekijk de maattabel op de site. Twijfel je over je maat? App ons gerust via WhatsApp, dan helpen we je persoonlijk de juiste maat te kiezen.';
-  document.getElementById('sMaterial').textContent = P.material_info || 'Ademende performance-stof.';
-  document.getElementById('sShipping').textContent = P.shipping_info || 'Op voorraad: levering 1–2 werkdagen. Nabestelling: 7–12 werkdagen.';
-  document.getElementById('sCare').textContent = P.care_instructions || 'Wassen op 30°C, binnenstebuiten.';
+  const details = kbeProductDetails(P, pickedVersion);
+  Object.entries(details).forEach(([id, text]) => {
+    const element = document.getElementById(id);
+    element.textContent = text;
+    const section = element.closest('section');
+    if (section) section.hidden = !text;
+  });
   renderReco();
   syncPdpWishlistButton();
 }
 
-function renderGallery(animate){
+let lightboxReturnFocus = null;
+let lightboxPreviousOverflow = '';
+function renderGallery(){
   const main = document.getElementById('mainImg');
   const t = document.getElementById('thumbs');
-  if(!gallery.length){
-    main.src = '';
+  if (!gallery.length) {
+    main.removeAttribute('src');
     main.alt = 'Geen afbeelding';
     t.innerHTML = '';
     return;
   }
-  const doSwap = () => {
-    main.src = productImgSrc(gallery[gi]);
-    main.onclick = ()=>openLightbox();
-    t.innerHTML = gallery.map((g,idx)=>`<button type="button" class="thumb ${idx===gi?'on':''}" onclick="setImg(${idx})"><img src="${productImgSrc(g)}" alt="View ${idx+1}"></button>`).join('');
-    if(animate) { main.classList.remove('switching'); }
-  };
-  if(animate){ main.classList.add('switching'); setTimeout(doSwap, 220); }
-  else doSwap();
-}
-function setImg(i){ gi=i; renderGallery(true); }
-function shiftImg(d){ if(!gallery.length) return; gi = (gi + d + gallery.length) % gallery.length; renderGallery(true); }
-function openLightbox(){
-  if(!gallery.length) return;
+  main.src = productImgSrc(gallery[gi]);
+  main.alt = (P?.name || 'Product') + ' — afbeelding ' + (gi + 1);
+  main.onclick = () => openLightbox();
+  // Keep thumbnail buttons mounted so arrow navigation preserves keyboard focus.
+  if (t.children.length !== gallery.length) {
+    t.innerHTML = gallery.map((g, idx) => `<button type="button" class="thumb" onclick="setImg(${idx})" aria-label="Afbeelding ${idx + 1} bekijken"><img src="${productImgSrc(g)}" alt=""></button>`).join('');
+  }
+  Array.from(t.children).forEach((button, idx) => {
+    button.classList.toggle('on', idx === gi);
+    button.setAttribute('aria-pressed', String(idx === gi));
+  });
   const lb = document.getElementById('lightbox');
-  document.getElementById('lbImg').src = productImgSrc(gallery[gi]);
+  if (lb.classList.contains('on')) {
+    document.getElementById('lbImg').src = main.src;
+    document.getElementById('lbImg').alt = main.alt;
+  }
+}
+function setImg(i){ gi = i; renderGallery(); }
+function shiftImg(d){ if (!gallery.length) return; gi = (gi + d + gallery.length) % gallery.length; renderGallery(); }
+function openLightbox(){
+  if (!gallery.length) return;
+  const lb = document.getElementById('lightbox');
+  if (lb.classList.contains('on')) return;
+  lightboxReturnFocus = document.activeElement;
+  lightboxPreviousOverflow = document.body.style.overflow;
   lb.classList.add('on');
+  lb.setAttribute('aria-hidden', 'false');
+  for (let branch = lb; branch.parentElement; branch = branch.parentElement) {
+    Array.from(branch.parentElement.children).forEach(el => {
+      if (el !== branch && !el.inert && !['SCRIPT','STYLE'].includes(el.tagName)) {
+        el.inert = true; el.dataset.lightboxInert = 'true';
+      }
+    });
+    if (branch.parentElement === document.body) break;
+  }
+  renderGallery();
   document.body.style.overflow = 'hidden';
+  lb.querySelector('.close').focus();
 }
 function closeLightbox(){
-  document.getElementById('lightbox').classList.remove('on');
-  const cartOpen = document.getElementById('pcart')?.classList.contains('on');
-  document.body.style.overflow = cartOpen ? 'hidden' : '';
+  const lb = document.getElementById('lightbox');
+  if (!lb.classList.contains('on')) return;
+  lb.classList.remove('on');
+  lb.setAttribute('aria-hidden', 'true');
+  document.querySelectorAll('[data-lightbox-inert]').forEach(el => {
+    el.inert = false;
+    delete el.dataset.lightboxInert;
+  });
+  document.body.style.overflow = lightboxPreviousOverflow;
+  if (lightboxReturnFocus?.isConnected) lightboxReturnFocus.focus();
+}
+function handleGalleryKeydown(e){
+  const lb = document.getElementById('lightbox');
+  const open = lb.classList.contains('on');
+  if (open && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeLightbox(); return; }
+  if (open && e.key === 'Tab') {
+    const buttons = Array.from(lb.querySelectorAll('button'));
+    const next = (buttons.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+    e.preventDefault();
+    buttons[next].focus();
+    return;
+  }
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+  if (!open && !e.target.closest('.gallery')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    shiftImg(e.key === 'ArrowLeft' ? -1 : 1);
+  } else if (e.target.id === 'mainImg' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openLightbox();
+  }
 }
 function pickSize(el,s){
   if(!P) return;
@@ -663,8 +742,12 @@ function pickSize(el,s){
   document.querySelectorAll('.sz').forEach(x=>x.classList.remove('on'));
   el.classList.add('on');
   pickedSize = el.dataset.size || s;
+  const repeatNotice = document.getElementById('anotherShirtNotice');
+  if (repeatNotice && !repeatNotice.hidden) repeatNotice.textContent = 'Vul de naam en het nummer voor het volgende shirt in.';
   qty = 1;
   document.getElementById('qtyV').textContent = String(qty);
+  syncSamePrintHint();
+  syncPdpAddButtons();
 }
 function chgQty(d){
   if(!P || !pickedSize) return;
@@ -682,6 +765,7 @@ function chgQty(d){
   if (next > remaining) next = remaining;
   qty = next;
   document.getElementById('qtyV').textContent = String(qty);
+  syncSamePrintHint();
 }
 
 function pdpToast(msg, type){
@@ -708,9 +792,11 @@ function addToCart(){
   let pn = (nameEl.value || '').trim().slice(0,15);
   const numRaw = (numEl.value || '').trim();
   let num = numRaw.replace(/\D/g,'').slice(0,4);
-  if(numRaw && numRaw !== num){ pdpToast('Nummer mag alleen cijfers bevatten (max. 4).', 'error'); return; }
+  if(numRaw && (!/^[0-9]{1,2}$/.test(numRaw) || Number(numRaw) < 1)){ pdpToast('Kies een nummer van 1 tot en met 99.', 'error'); return; }
   nameEl.value = pn;
   numEl.value = num;
+  if (['fixed','none'].includes(kitPrintMode(P))) { pn = ''; num = ''; }
+  if (kitPrintMode(P) === 'custom' && !pn && !num) { pdpToast('Vul je eigen naam en/of nummer in.', 'error'); nameEl.focus(); return; }
   let badges = (document.getElementById('printBadges').value || '').trim();
   const custom = !!(pn || num || badges);
   if (!custom) { pn = ''; num = ''; badges = ''; }
@@ -755,22 +841,12 @@ function addToCart(){
   document.getElementById('qtyV').textContent = '1';
   localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(pdpCart));
   renderPdpCart();
+  const repeatNotice = document.getElementById('anotherShirtNotice');
+  if (repeatNotice) repeatNotice.hidden = true;
+  syncSamePrintHint();
 
-  // Button feedback: show "✓ Added!" briefly, then open the cart panel
-  const addBtnEl = document.getElementById('addBtn');
-  const stickyBtnEl = document.getElementById('stickyAddBtn');
-  addBtnEl.textContent = 'Toegevoegd!';
-  addBtnEl.style.background = '#3a3d38';
-  addBtnEl.disabled = true;
-  if (stickyBtnEl) {
-    stickyBtnEl.textContent = 'Toegevoegd!';
-    stickyBtnEl.style.background = '#3a3d38';
-    stickyBtnEl.disabled = true;
-  }
-  setTimeout(() => {
-    syncPdpAddButtons();
-    openPdpCart();
-  }, 700);
+  syncPdpAddButtons();
+  openPdpCart();
 }
 
 // Sticky koopbalk (mobiel/tablet): alleen tonen als de echte "In winkelwagen" omhoog uit beeld is,
@@ -857,6 +933,57 @@ function closePdpCart(){
     try { history.back(); } catch (_) {}
   }
 }
+function configureAnotherShirt(line) {
+  if (!P || !kitAnotherNameHref(P, line)) return;
+  pickedVersion = line.version === 'player' && productHasPlayer(P) ? 'player' : 'fan';
+  pickedSize = '';
+  qty = 1;
+  ['printName','printNumber','printBadges'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('qtyV').textContent = '1';
+  renderProduct();
+  // A shirt already in this cart cannot be promised to the next person as well.
+  document.querySelectorAll('#sizes .sz').forEach(button => {
+    const size = button.dataset.size;
+    const available = Math.max(0, maxQtyForProductSize(P, size, pickedVersion) - kitCartQtyUsed(P, size, pickedVersion, pdpCart));
+    if (Number(button.dataset.qty) > 0 && available === 0) {
+      button.disabled = true;
+      button.classList.add('out');
+      button.title = 'Deze maat zit al helemaal in je mand.';
+      const stockLabel = button.querySelector('.sz-stock');
+      if (stockLabel) stockLabel.textContent = 'In je mand';
+    }
+    button.dataset.qty = String(available);
+  });
+  const requestedSize = String(line.size || '');
+  const remaining = maxQtyForProductSize(P, requestedSize, pickedVersion) - kitCartQtyUsed(P, requestedSize, pickedVersion, pdpCart);
+  const sizeButton = Array.from(document.querySelectorAll('#sizes .sz')).find(button => button.dataset.size === requestedSize);
+  if (remaining > 0 && sizeButton) pickSize(sizeButton, requestedSize);
+  const notice = document.getElementById('anotherShirtNotice');
+  notice.hidden = false;
+  notice.textContent = pickedSize ? 'Vul de naam en het nummer voor het volgende shirt in.' : 'Kies een andere maat voor het volgende shirt. Je vorige shirt staat al in je mand.';
+  requestAnimationFrame(() => {
+    const target = pickedSize ? document.getElementById('printName') : document.getElementById('sizes');
+    target.scrollIntoView({block:'center', behavior:'instant'});
+    if (pickedSize) target.focus({preventScroll:true});
+    else document.querySelector('#sizes .sz:not(.out)')?.focus({preventScroll:true});
+  });
+}
+function prepareAnotherShirt(index) {
+  const line = pdpCart[index];
+  if (!line) return;
+  const product = PRODUCTS.find(p => Number(p.id) === Number(line.id));
+  const href = kitAnotherNameHref(product, line);
+  if (!href) return;
+  if (Number(P?.id) !== Number(line.id)) { location.assign(href); return; }
+  closePdpCart();
+  configureAnotherShirt(line);
+}
+function syncSamePrintHint() {
+  const hint = document.getElementById('samePrintHint');
+  if (!hint || !P) return;
+  const fields = getPendingPrintFields();
+  hint.hidden = !(qty > 1 && (kitPrintMode(P) === 'custom' || fields.print_name || fields.print_number));
+}
 function renderPdpCart(){
   const body = document.getElementById('pcartBody');
   const title = document.getElementById('pcartTitle');
@@ -864,22 +991,29 @@ function renderPdpCart(){
   const navCount = document.getElementById('cartNProduct');
   const count = pdpCart.reduce((s,i)=>s+Number(i.qty||1),0);
   const subtotal = pdpCart.reduce((s,i)=>s+Number(i.price||0)*Number(i.qty||1),0);
-  const discount = calcPdpDiscount(subtotal);
-  const total = subtotal - discount;
-  title.textContent = `Mijn artikelen • ${count}`;
+  const amounts = kbeCartTotals(pdpCart, CONFIG, pdpCoupon);
+  const discount = amounts.discount;
+  title.textContent = `Winkelwagen · ${count}`;
+  document.querySelector('.pdp-cart-foot').hidden = !pdpCart.length;
+  const cartDetails = document.getElementById('pdpCartDetails');
+  if (cartDetails) cartDetails.hidden = !pdpCart.length;
+  const cartDisclosure = document.getElementById('pdpCartCoupon');
+  if (cartDisclosure && pdpCoupon) cartDisclosure.open = true;
   if (navCount) { navCount.textContent = String(count); navCount.dataset.n = String(count); }
-  totalEl.textContent = `${eur(total)}`;
+  totalEl.textContent = eur(amounts.subtotal);
+  document.getElementById('pcartShipping').textContent = amounts.shipping === 0 ? 'Gratis' : eur(amounts.shipping);
+  document.getElementById('pcartGrandTotal').textContent = eur(amounts.total);
   const discRow = document.getElementById('pcDiscount');
   const discAmt = document.getElementById('pcDiscountAmt');
   const cpIn = document.getElementById('pcCouponInput');
   const cpFb = document.getElementById('pcCouponFb');
   if (cpIn) {
-    cpIn.value = pdpCoupon ? pdpCoupon.code : '';
+    if (pdpCoupon && !cpIn.value) cpIn.value = pdpCoupon.code;
     cpIn.disabled = false;
   }
   const pcRm = document.getElementById('pcCouponRemoveBtn');
   if (pcRm) pcRm.style.display = pdpCoupon ? 'inline-block' : 'none';
-  if (cpFb) {
+  if (cpFb && (pdpCoupon || cpFb.className !== 'pdp-coupon-fb err')) {
     cpFb.className = 'pdp-coupon-fb' + (pdpCoupon ? ' ok' : '');
     cpFb.textContent = pdpCoupon ? couponAppliedLabel(pdpCoupon) : '';
   }
@@ -898,35 +1032,10 @@ function renderPdpCart(){
     }
   }
   if(!pdpCart.length){
-    body.innerHTML = '<div class="pdp-empty">Je winkelwagen is leeg.<br><button type="button" class="pdp-empty-cta" onclick="closePdpCart()">Terug naar winkelen</button></div>';
+    body.innerHTML = kbeCartEmptyHtml('closePdpCart');
     return;
   }
-  body.innerHTML = pdpCart.map((i, idx) => {
-    const img = i.image || i.image2 || i.image3;
-    const slug = i.id != null ? shareSlug(i) : '';
-    const href = slug ? `product.php?slug=${encodeURIComponent(slug)}` : '';
-    const mediaInner = img ? `<img src="${productImgSrc(img)}" alt="${String(i.name||'').replace(/"/g,'&quot;')}">` : `<span class="pdp-line-noimg" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9a9d95" stroke-width="1.3" stroke-linejoin="round"><path d="M4 4l4-2 4 2 4-2 4 2v4l-3 1v11H7V9L4 8z"></path></svg></span>`;
-    const mediaBlock = href
-      ? `<a class="pdp-line-media" href="${href}" title="Product bekijken">${mediaInner}</a>`
-      : `<div class="pdp-line-media">${mediaInner}</div>`;
-    const nameBlock = href
-      ? `<a class="pdp-line-name" href="${href}">${escHtml(i.name)}</a><div><a class="pdp-line-view" href="${href}">Product bekijken</a></div>`
-      : `<div class="pdp-line-name">${escHtml(i.name)}</div>`;
-    return `<div class="pdp-line">
-      ${mediaBlock}
-      <div>
-        ${nameBlock}
-        <div class="pdp-line-meta">${i.version==='player' ? 'Player · ' : ''}Maat: ${i.size}${i.printing_option==='custom' ? ' · ' + (i.print_name||'') + (i.print_number ? ' #' + i.print_number : '') + (i.print_badges ? ' · ' + escHtml(i.print_badges) : '') : ''}</div>
-        <div class="pdp-qty">
-          <button type="button" onclick="pdpChQ(${idx},-1)" aria-label="Aantal verlagen">−</button>
-          <span>${i.qty}</span>
-          <button type="button" onclick="pdpChQ(${idx},1)" aria-label="Aantal verhogen">+</button>
-        </div>
-        <button type="button" class="pdp-remove" onclick="pdpRemove(${idx})">Verwijderen</button>
-      </div>
-      <div class="pdp-line-price">${eur((Number(i.price||0)*Number(i.qty||1)))}</div>
-    </div>`;
-  }).join('');
+  body.innerHTML = kbeCartLinesHtml(pdpCart, PRODUCTS, {image:productImgSrc, quantity:'pdpChQ', size:'pdpSetSize', remove:'pdpRemove', another:'prepareAnotherShirt'});
 }
 
 async function applyPdpCoupon(){
@@ -940,7 +1049,9 @@ async function applyPdpCoupon(){
   }
   fb.className = 'pdp-coupon-fb';
   fb.textContent = 'Even geduld…';
+  const revision = ++pdpCouponRevision;
   const res = await validateCouponCode(code);
+  if (revision !== pdpCouponRevision) return;
   if(res.ok){
     pdpCoupon = { code: res.code, type: res.type, value: Number(res.value) };
     persistCouponState();
@@ -957,6 +1068,7 @@ async function applyPdpCoupon(){
 }
 
 function removePdpCoupon() {
+  pdpCouponRevision++;
   pdpCoupon = null;
   persistCouponState();
   const input = document.getElementById('pcCouponInput');
@@ -966,11 +1078,31 @@ function removePdpCoupon() {
   renderPdpCart();
 }
 
+function pdpClearCart() {
+  if (!pdpCart.length || !confirm('Winkelwagen leegmaken?')) return;
+  pdpCart = [];
+  pdpCoupon = null;
+  persistCouponState();
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(pdpCart));
+  renderPdpCart();
+}
+function pdpSetSize(index, size) {
+  const item = pdpCart[index];
+  if (!item) return;
+  const product = PRODUCTS.find(p => Number(p.id) === Number(item.id));
+  if (!product) { pdpToast('Dit shirt is niet meer beschikbaar.', 'error'); return; }
+  const available = Math.max(0, maxQtyForProductSize(product, size, item.version || 'fan') - kitCartQtyUsed(product, size, item.version || 'fan', pdpCart, item));
+  if (!available) { pdpToast('Deze maat is niet meer beschikbaar.', 'error'); renderPdpCart(); return; }
+  item.size = size;
+  if (Number(item.qty) > available) { item.qty = available; pdpToast('Het aantal is aangepast aan de beschikbare voorraad.'); }
+  localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(pdpCart));
+  renderPdpCart();
+}
 function pdpChQ(idx,delta){
   if (idx < 0 || idx >= pdpCart.length) return;
   const item = pdpCart[idx];
   const p = PRODUCTS.find(x => x.id === item.id) || P;
-  const max = p ? maxQtyForProductSize(p, item.size) : Number(item.stock) || 0;
+  const max = p ? Math.max(0, maxQtyForProductSize(p, item.size, item.version || 'fan') - kitCartQtyUsed(p, item.size, item.version || 'fan', pdpCart, item)) : Number(item.stock) || 0;
   let n = Number(item.qty || 1) + delta;
   if (n > max) n = max;
   if (n <= 0) pdpCart.splice(idx, 1);
@@ -988,7 +1120,7 @@ function pdpRemove(idx){
 
 function renderReco(){
   const score = (x) => {
-    let s = 0;
+    let s = kitFamilyKey(x) === kitFamilyKey(P) ? 100 : 0;
     if (x.cat && P.cat && x.cat === P.cat) s += 3;
     if (x.league && P.league && x.league === P.league) s += 2;
     if (x.badge === 'hot') s += 1;
@@ -1131,21 +1263,25 @@ function initRecoSlider(){
   });
 }
 
-// Smart back link — goes to previous page if it was our site, otherwise falls back to index.html
+function pdpBackHref(referrer, currentHref) {
+  try {
+    const current = new URL(currentHref);
+    const previous = new URL(referrer);
+    const folder = current.pathname.slice(0, current.pathname.lastIndexOf('/') + 1);
+    if (previous.origin !== current.origin || !previous.pathname.startsWith(folder)) return 'shop.html';
+    const route = previous.pathname.slice(folder.length);
+    if (/^(?:(?:shirts|sets|hemdsetjes|retro|kids|voorraad|wishlist)(?:\.php)?|shop\.html|index\.html)?$/.test(route)) return previous.href;
+  } catch (_) {}
+  return 'shop.html';
+}
+// Keep the originating collection and its filters when returning from a product.
 (function(){
   const back = document.getElementById('backLink');
   if (!back) return;
-  const ref = document.referrer;
-  if (ref && ref.includes('index.html')) {
-    back.href = ref;
-  }
+  back.href = pdpBackHref(document.referrer, location.href);
 })();
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') shiftImg(-1);
-  if (e.key === 'ArrowRight') shiftImg(1);
-  if (e.key === 'Escape') closeLightbox();
-});
+document.addEventListener('keydown', handleGalleryKeydown, true);
 
 // Bedragen in Nederlandse notatie: €37,50.
 function eur(n) {

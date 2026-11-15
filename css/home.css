@@ -63,7 +63,8 @@
   translate:calc(-50% + var(--x,0cqw)) calc(-1 * var(--y,7cqw));scale:var(--s,1);transform-origin:50% 94%;
   will-change:translate,scale;
   --ease-slide:cubic-bezier(.76,0,.24,1);
-  transition:translate .9s var(--ease-slide),scale .9s var(--ease-slide),opacity .5s ease;
+  /* fade even lang als het schuiven: anders staat een binnenkomend shirt al vol in beeld terwijl het nog tegen de rand hangt */
+  transition:translate .9s var(--ease-slide),scale .9s var(--ease-slide),opacity .9s var(--ease-slide);
 }
 .hero-kit.no-t{transition:none}
 .hero-kit[data-slot="3"]{--s:1.1; --z:9}
@@ -94,19 +95,20 @@
   .hero-copy{display:contents}
   .hero .hero-h1{order:1;padding:32px 28px 0}
   .hero-sub{order:2;padding:0 28px}
-  /* Boven en onder de shirts evenveel lucht (~28px): zomen op de onderrand van het vlak, bovenrand strak om het middelste shirt */
-  .hero-kits{order:3;aspect-ratio:2.3/1;min-height:0;margin-top:10px}
+  /* Het vierkante shirtcanvas is 56cqw breed en schaalt tot 1.1: reserveer
+     minstens die hoogte zodat het niet boven zijn eigen rij in de tekst loopt. */
+  .hero-kits{order:3;aspect-ratio:1.6/1;min-height:0;margin-top:10px}
   .hero-kit{--y:0cqw}
   .hero .hero-btns{order:4;padding:26px 28px 32px}
   .hero-kit{left:50%}
 }
 @media(max-width:560px){
   .hero{padding-top:12px}
-  .hero-kits{aspect-ratio:2.4/1;margin-top:12px}
+  .hero-kits{margin-top:12px}
   /* Telefoon: zelfde drie hele shirts, iets kleiner zodat de buren volledig binnen beeld vallen */
   .hero-kit[data-slot="3"]{--s:1.05}
-  .hero-kit[data-slot="2"]{--x:-30cqw;--s:.72}
-  .hero-kit[data-slot="4"]{--x:30cqw; --s:.72}
+  .hero-kit[data-slot="2"]{--x:-28cqw;--s:.72}
+  .hero-kit[data-slot="4"]{--x:28cqw; --s:.72}
   .hero .hero-h1{font-size:28px;margin-bottom:10px;padding:24px 20px 0}
   .hero-sub{font-size:15px;margin-bottom:0;padding:0 20px}
   .hero .hero-btns{flex-direction:row;align-items:stretch;padding:19px 20px 22px}
@@ -241,9 +243,9 @@
 .sz:hover:not(:disabled){border-color:var(--ink);color:var(--ink)}
 
 .sz:disabled,.sz.out{color:#6b6b6b;cursor:not-allowed;text-decoration:line-through;background:var(--cream2)}
-.sz.low .sz-stock{font-size:9px;font-weight:700;color:var(--ink3)}
+.sz.low .sz-stock{font-size:11px;font-weight:700;color:var(--ink3)}
 .sz.on .sz-stock{color:rgba(255,255,255,.65)}
-.sz-stock{font-size:9px;color:var(--ink4);font-weight:500;text-decoration:none}
+.sz-stock{font-size:11px;color:var(--ink4);font-weight:500;text-decoration:none}
 
 .step-i{width:36px;height:36px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;color:var(--ink2)}
 .step-i svg{width:17px;height:17px}
@@ -271,8 +273,8 @@
   transition:transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s ease, border-color .25s ease;
 }
 a.catcard,a.catcard:visited{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:block}
-.catcard:nth-child(4):nth-last-child(2),.catcard:nth-child(5):last-child{grid-column:span 3;aspect-ratio:2/1}
-.catcard:nth-child(4):last-child{grid-column:span 6;aspect-ratio:3/1}
+.catcard:nth-child(4):nth-last-child(2),.catcard:nth-child(5):last-child{grid-column:span 3}
+.catcard:nth-child(4):last-child{grid-column:3 / span 2}
 .catcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--line2)}
 
 .ftab-player{color:var(--accent)!important;font-weight:700;border-color:var(--line2)}
@@ -435,10 +437,10 @@ a.catcard,a.catcard:visited{color:inherit;text-decoration:none;-webkit-tap-highl
   .shop-refine-wrap{
     position:fixed;left:0;top:0;bottom:0;width:min(86vw,360px);max-width:100%;
     background:var(--cream);z-index:var(--z-drawer);transform:translateX(-102%);
-    transition:transform .24s ease;box-shadow:0 10px 30px rgba(0,0,0,.22);
+    transition:transform .24s ease;
     overflow:auto;padding:0 0 24px;
   }
-  .shop-refine-wrap.on{transform:translateX(0)}
+  .shop-refine-wrap.on{transform:translateX(0);box-shadow:0 10px 30px rgba(0,0,0,.22)}
   .shop-filter-drawer-head{
     display:flex;align-items:center;justify-content:space-between;
     padding:16px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--cream);z-index:2;
@@ -615,3 +617,7 @@ a.catcard,a.catcard:visited{color:inherit;text-decoration:none;-webkit-tap-highl
 @media(max-width:720px),(hover:none){.social-head>.social-nav{display:none}} /* telefoon: gewoon vegen */
 
 
+
+
+#catimg-retro,#catimg-voorraad{background-position:center;background-size:cover}
+.catcard:has(#catimg-retro):hover .catcard-img,.catcard:has(#catimg-voorraad):hover .catcard-img{transform:none}

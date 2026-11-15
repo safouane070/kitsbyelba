@@ -8,10 +8,8 @@ declare(strict_types=1);
 function kits_load_dotenv(string $baseDir): void
 {
     $path = $baseDir . DIRECTORY_SEPARATOR . '.env';
-    if (!is_readable($path)) {
-        return;
-    }
-    $lines = file($path, FILE_IGNORE_NEW_LINES);
+    // Windows/CLI may report is_readable=false while the file can be opened.
+    $lines = @file($path, FILE_IGNORE_NEW_LINES);
     if ($lines === false) {
         return;
     }

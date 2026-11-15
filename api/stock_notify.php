@@ -82,7 +82,7 @@ if ($productId <= 0) {
 
 // Must match maatlabels op productpagina (XS/XXL) én eventuele 2XL–4XL in voorraadtabel
 $validSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', '4XL'];
-if (!in_array($size, $validSizes, true)) {
+if (!in_array($size, $validSizes, true) && !preg_match('/^(16|18|20|22|24|26|28)$/', $size)) {
     echo json_encode(['ok' => false, 'error' => 'Ongeldige maat.']);
     exit;
 }

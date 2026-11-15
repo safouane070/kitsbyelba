@@ -113,16 +113,16 @@ werkt zo ook op product.php/account.php). Guard `function_exists` maakt
 dubbel-include veilig. Let op: dit is weer inline-PHP in de `.html`-pagina's, dus
 het valt onder dezelfde SetHandler-afhankelijkheid als nav/footer (zie boven).
 
-## EmailJS via CDN — SRI-pinning
+## Mail — Hostinger-SMTP (includes/transactional_mail.php)
 
-`@emailjs/browser@4/dist/email.min.js` (range-versie, geen integrity) is gepind
-op `@4.4.1` mét `integrity="sha384-…"` + `crossorigin` + `referrerpolicy`, in
-`index.html`, `shop.html` en `admin.php`. Reden: het script draait op de
-checkout-pagina; zonder SRI zou een gecompromitteerde jsdelivr vreemde JS met
-zicht op besteldata kunnen injecteren. LET OP bij upgraden: de exacte versie in
-de URL én de hash moeten samen mee — een kale `@4` mét integrity breekt zodra
-jsdelivr een nieuwe 4.x publiceert (hash-mismatch → script geblokkeerd → checkout
-stuk). Nieuwe hash: `curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`.
+EmailJS (browser-SDK + REST) en Brevo zijn verwijderd. Alle shopmails (bestelling,
+bevestigd, betaald, verzonden, weer op voorraad) worden in PHP opgebouwd
+(`kits_transactional_content`, ontwerp overgenomen van de oude EmailJS-templates)
+en via SMTP over SSL verstuurd met een mailbox op het eigen domein
+(`KITS_MAIL_SENDER_EMAIL` + `KITS_MAIL_SMTP_PASSWORD`). Geen externe JS meer op de
+checkout, CSP heeft geen jsdelivr/emailjs meer nodig. Afzender moet een echte
+Hostinger-mailbox zijn (SPF/DKIM), anders spam. Zonder die twee env-waarden wordt
+er niets verstuurd en logt place-order `order_confirmation_email_failed`.
 
 ## Sessie-start gecentraliseerd — includes/session.php
 

@@ -65,7 +65,7 @@ Dit project is bewust gebouwd met productie-security in gedachten:
 | Back-end | PHP 8.3 (strict types), PDO |
 | Database | MySQL / MariaDB |
 | Front-end | Vanilla JavaScript, HTML5, CSS3 (responsive) |
-| E-mail | EmailJS-integratie voor transactionele mails |
+| E-mail | Shopmails vanuit PHP via Hostinger-SMTP (`includes/transactional_mail.php`) |
 
 **Database:** `products`, `orders`, `order_items`, `coupons`, `users`,
 `stock_notifications`, `site_settings`.

@@ -7,7 +7,7 @@ function applyLeagueFromUrl(){}           /* geen league-pills op homepage */
 function applyCollectionPageMode(){}      /* homepage is geen collectie-pagina */
 function updateShopPageHeaderByType(){}   /* homepage heeft eigen header */
 
-// ── CONFIG filled from api/config.php (no EmailJS keys in page source) ──
+// ── CONFIG filled from api/config.php ──
 let CONFIG = {
   whatsapp:         '31684446255',
   season:           '',
@@ -15,9 +15,6 @@ let CONFIG = {
   shippingCost:     0,
   customPrintingPrice: 5,
   badgeExtraPrice: 3,
-  emailjsPk:        '',
-  emailjsService:   '',
-  emailjsTemplate:  '',
   adminEmail:       '',
   publicSiteUrl:    '',
 };
@@ -69,7 +66,6 @@ Promise.all([
   Object.assign(CONFIG, cfg);
   applyPromoTextsFromConfig();
   applySeoFromConfig('index.html');
-  kbeEnsureEmailjsInit(CONFIG.emailjsPk);
   PRODUCTS = products;
   if (window.__kbeProductsApiFailed) {
     showToast('Shirts laden lukt even niet. Vernieuw de pagina over een moment.');
@@ -461,7 +457,16 @@ function populateCategoryImages() {
     // Categorie zonder eigen producten (bv. kids): kaart weg i.p.v. een lege of geleende foto. Alleen als de
     // catalogus zelf geladen is; een lege catalogus (API-storing) laat alle kaarten staan.
     if (!p && PRODUCTS.length) { const card = el.closest('.catcard'); if (card) card.remove(); return; }
-    if (p) { homeMarkUsed(p); setCardBg(el, p.image||p.image2||p.image3); }
+    if (cat === 'voorraad') {
+      const landscape = inCat.find(item => Number(item.id) === 504);
+      if (landscape) p = landscape;
+    }
+    if (p) {
+      homeMarkUsed(p);
+      if (cat === 'retro' && Number(p.id) === 500) el.style.backgroundImage = "url('images/categories/retro-landscape-v3.webp')";
+      else if (cat === 'voorraad' && Number(p.id) === 504) el.style.backgroundImage = "url('images/categories/leao-portugal-landscape.webp')";
+      else setCardBg(el, p.image||p.image2||p.image3);
+    }
   });
   // Player Version tile
   const playerEl = document.getElementById('catimg-player');

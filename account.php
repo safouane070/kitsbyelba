@@ -457,17 +457,15 @@ include __DIR__ . '/includes/nav-search.php';
     <!-- DELETE ACCOUNT -->
     <div class="dpanel" id="dpanel-delete">
       <div class="dpanel-title">Account verwijderen</div>
-      <div class="dpanel-sub">Verwijder je persoonsgegevens permanent bij KitsByElbaa</div>
+      <div class="dpanel-sub">Verwijder je account en opgeslagen profielgegevens</div>
       <div class="danger-box">
         <h3><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 3.2l9.2 16.3H2.8z"></path><path d="M12 10v4.2M12 17.2v.02"></path></svg>Dit kan niet ongedaan worden gemaakt</h3>
         <p>
-          Als je je account verwijdert, wissen we je naam, e-mailadres, telefoonnummer
-          en bezorgadres uit onze systemen. Dat is je recht onder de
-          <strong>Algemene Verordening Gegevensbescherming (AVG)</strong>.<br><br>
-          Bestelgegevens worden anoniem 7 jaar bewaard vanwege de Nederlandse fiscale bewaarplicht
-          (Belastingdienst), maar niet meer aan jou gekoppeld.
+          Je account en opgeslagen profielgegevens worden permanent verwijderd.
+          Gegevens die bij eerdere bestellingen zijn opgeslagen, blijven bij die bestellingen staan.
+          Neem contact met ons op als je ook een verzoek over die bestelgegevens wilt doen.
         </p>
-        <button type="button" class="btn-danger" onclick="openDeleteModal()">Mijn account &amp; gegevens verwijderen</button>
+        <button type="button" class="btn-danger" onclick="openDeleteModal()">Mijn account verwijderen</button>
       </div>
     </div>
 
@@ -488,7 +486,7 @@ include __DIR__ . '/includes/nav-search.php';
   <div class="modal">
     <button type="button" class="modal-close" onclick="closeDeleteModal()">✕</button>
     <h3>Account verwijderen?</h3>
-    <p>Voer je wachtwoord ter bevestiging in. Hiermee worden al je persoonsgegevens direct en permanent verwijderd.</p>
+    <p>Voer je wachtwoord ter bevestiging in. Je account en profielgegevens worden permanent verwijderd. Gegevens van eerdere bestellingen blijven bewaard.</p>
     <div class="form-err" id="del-err"></div>
     <div class="form-group">
       <label for="del-pass">Je wachtwoord</label>
@@ -510,23 +508,7 @@ include __DIR__ . '/includes/footer.php';
 <script>
 const CSRF_TOKEN = <?php echo json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 
-function initKbeNavToggleAria() {
-  const cb = document.getElementById('kbeNavToggle');
-  const ham = document.getElementById('ham');
-  const nav = document.getElementById('navLinks');
-  if (!cb || !ham || !nav) return;
-  const sync = () => ham.setAttribute('aria-expanded', cb.checked ? 'true' : 'false');
-  cb.addEventListener('change', sync);
-  // role="button" op het label: ook met Enter/spatie te bedienen
-  ham.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cb.checked = !cb.checked; sync(); } });
-  nav.querySelectorAll('a').forEach((a) => {
-    a.addEventListener('click', () => {
-      cb.checked = false;
-      sync();
-    });
-  });
-  sync();
-}
+function initKbeNavToggleAria() { if (window.kbeInitMenu) window.kbeInitMenu(); }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initKbeNavToggleAria);
 } else {

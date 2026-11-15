@@ -17,22 +17,35 @@ declare(strict_types=1);
 if (!function_exists('kits_restock_order_items')) {
     function kits_restock_order_items(PDO $pdo, int $orderDbId): void
     {
-        $items = $pdo->prepare("SELECT product_id, size, quantity FROM order_items WHERE order_id=?");
+        $items = $pdo->prepare("SELECT product_id, size, version, quantity FROM order_items WHERE order_id=? ORDER BY product_id, size");
         $items->execute([$orderDbId]);
         foreach ($items->fetchAll(PDO::FETCH_ASSOC) as $item) {
             $pid  = (int) $item['product_id'];
             $qty  = (int) $item['quantity'];
             $size = strtoupper(trim((string) ($item['size'] ?? '')));
 
-            $prod = $pdo->prepare("SELECT stock_sizes FROM products WHERE id=?");
+            $prod = $pdo->prepare("SELECT stock_sizes, player_stock_sizes FROM products WHERE id=? FOR UPDATE");
             $prod->execute([$pid]);
             $row = $prod->fetch(PDO::FETCH_ASSOC);
-            $ss  = ($row && $row['stock_sizes']) ? json_decode($row['stock_sizes'], true) : null;
-
-            if ($ss && $size && array_key_exists($size, $ss)) {
-                $ss[$size] = (int) $ss[$size] + $qty;
-                $pdo->prepare("UPDATE products SET stock_sizes=?, stock=stock+? WHERE id=?")
-                    ->execute([json_encode($ss), $qty, $pid]);
+            if (!$row || $qty <= 0) continue;
+            $player = ($item['version'] ?? 'fan') === 'player'
+                ? json_decode((string)($row['player_stock_sizes'] ?? ''), true) : null;
+            $separatePlayer = is_array($player) && count($player) > 0;
+            $ss = $separatePlayer ? $player : json_decode((string)($row['stock_sizes'] ?? ''), true);
+            $bucket = $size;
+            // Checkout treats XXL and 2XL as one size; restore an existing alias.
+            if (in_array($size, ['XXL', '2XL'], true) && is_array($ss)) {
+                $bucket = array_key_exists('XXL', $ss) ? 'XXL' : (array_key_exists('2XL', $ss) ? '2XL' : $size);
+            }
+            if (is_array($ss) && $bucket !== '') {
+                $ss[$bucket] = (int)($ss[$bucket] ?? 0) + $qty;
+                if ($separatePlayer) {
+                    $pdo->prepare('UPDATE products SET player_stock_sizes=? WHERE id=?')
+                        ->execute([json_encode($ss), $pid]);
+                } else {
+                    $pdo->prepare('UPDATE products SET stock_sizes=?, stock=stock+? WHERE id=?')
+                        ->execute([json_encode($ss), $qty, $pid]);
+                }
             } else {
                 $pdo->prepare("UPDATE products SET stock=stock+? WHERE id=?")
                     ->execute([$qty, $pid]);

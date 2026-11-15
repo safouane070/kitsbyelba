@@ -229,8 +229,7 @@ switch ($action) {
 
         $uid = (int)$_SESSION['user_id'];
 
-        // GDPR: remove personal link from orders but keep order records
-        // for 7-year Dutch tax-retention requirement
+        // Remove the account link while retaining the separate order records.
         $pdo->prepare("UPDATE orders SET user_id=NULL WHERE user_id=?")->execute([$uid]);
 
         // Delete the user record (removes name, email, phone, address)
@@ -238,7 +237,7 @@ switch ($action) {
 
         require_once __DIR__ . '/../includes/session.php';
         kits_destroy_session();
-        jsonOk(['message' => 'Je account en alle persoonsgegevens zijn verwijderd.']);
+        jsonOk(['message' => 'Je account en profielgegevens zijn verwijderd. Gegevens van eerdere bestellingen blijven bewaard.']);
         break;
 
     default:

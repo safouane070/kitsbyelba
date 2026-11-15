@@ -53,7 +53,7 @@
   function wordStart(text, t) { return new RegExp('\\b' + t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).test(text); }
   function tokenHit(hay, t) { return wordStart(hay, t) || (t.length > 1 && hay.indexOf(t) !== -1); }
   function score(p, q, loose) {
-    var name = norm(p.name), hay = name + ' ' + norm(p.league) + ' ' + norm(p.cat);
+    var name = norm([p.name, p.kit_group, p.variant_label].filter(Boolean).join(' ')), hay = name + ' ' + norm(p.league) + ' ' + norm(p.cat);
     var all = q.split(' ').filter(Boolean);
     var real = all.filter(function (t) { return !STOP[t]; });
     var tokens = real.length ? real : all;
@@ -118,7 +118,7 @@
       return '<button type="button" class="nav-search-item" onmouseenter="__navsIdx(' + idx + ')" onclick="__navsGo(' + Number(p.id) + ')">' +
         (full ? '<img src="' + th + '" data-full="' + full + '" alt="' + esc(p.name || '') + '" width="48" height="58" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=this.getAttribute(\'data-full\')">' : '<div></div>') +
         '<div><div class="nav-search-item-name">' + esc(p.name || '') + '</div><div class="nav-search-item-meta">' + esc(p.league || '') + '</div></div>' +
-        '<div class="nav-search-item-price">€' + Number(p.price || 0).toFixed(2).replace('.', ',') + '</div></button>';
+        '<div class="nav-search-item-price">€' + kitStartingPrice(p, 5).toFixed(2).replace('.', ',') + '</div></button>';
     }).join('');
     box.querySelectorAll('.nav-search-chip').forEach(function (btn) {
       btn.addEventListener('click', function () {

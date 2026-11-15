@@ -9,11 +9,12 @@ kits_session_start('Lax', 60 * 120);  // gc_maxlifetime nu vóór start (was ern
 
 header('Content-Type: application/json');
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/emailjs_send.php';
+require_once __DIR__ . '/includes/transactional_mail.php';
 require_once __DIR__ . '/includes/cors.php';
 require_once __DIR__ . '/includes/rate_limit.php';
 require_once __DIR__ . '/includes/app_log.php';
 require_once __DIR__ . '/includes/pricing.php';
+require_once __DIR__ . '/includes/product_options.php';
 kits_emit_cors_headers($cfg, true);
 header('Access-Control-Allow-Headers: Content-Type, Cookie, X-CSRF-Token');
 
@@ -143,7 +144,7 @@ if (!empty($_SESSION[$idemSlot]) && is_array($_SESSION[$idemSlot])) {
 $subtotal    = 0;
 $printFee    = (float)($cfg['custom_printing_price'] ?? 0);
 $badgeExtra  = (float)($cfg['badge_extra_price'] ?? 3);
-$priceStmt   = $pdo->prepare("SELECT name, price, player_price, image, image2, image3 FROM products WHERE id=? AND active=1 LIMIT 1");
+$priceStmt   = $pdo->prepare("SELECT name, price, player_price, print_mode, custom_print_price, image, image2, image3 FROM products WHERE id=? AND active=1 LIMIT 1");
 foreach ($data["items"] as &$item) {
     $pid = (int)($item["id"] ?? $item["product_id"] ?? 0);
     $qty = (int)($item["qty"] ?? $item["quantity"] ?? 0);
@@ -192,6 +193,10 @@ foreach ($data["items"] as &$item) {
     $hasName  = trim((string)($item['print_name'] ?? '')) !== '';
     $hasNum   = trim((string)($item['print_number'] ?? '')) !== '';
     $hasBadge = trim((string)($item['print_badges'] ?? '')) !== '';
+    $printError = kits_product_print_error($row, $item);
+    if ($printError !== null) {
+        ob_end_clean(); http_response_code(400); echo json_encode(['error'=>$printError]); exit;
+    }
     if ($opt === 'custom') {
         if (!$hasName && !$hasNum && !$hasBadge) {
             ob_end_clean(); http_response_code(400);
@@ -199,7 +204,7 @@ foreach ($data["items"] as &$item) {
             exit;
         }
         if ($hasName || $hasNum) {
-            $unit += $printFee;
+            $unit += kits_product_print_fee($row, $printFee);
         }
         if ($hasBadge) {
             $unit += $badgeExtra;
@@ -309,7 +314,10 @@ try {
         if (!is_array($ss)) {
             $ss = null;
         }
-        if ($ss && $size !== '') {
+        if (is_array($ss)) {
+            if ($size === '') {
+                throw new Exception('Kies een maat op voorraad voor ' . $prod['name']);
+            }
             // XXL en 2XL delen dezelfde maat — voorraad kan onder beide JSON-keys staan
             if ($size === 'XXL' || $size === '2XL') {
                 $nXxl = (int)($ss['XXL'] ?? 0);
@@ -344,10 +352,7 @@ try {
                 $ss[$size] = (int)$ss[$size] - $qty;
                 $sizeUpdateStmt->execute([json_encode($ss), $qty, $pid]);
             } else {
-                if ((int)$prod['stock'] < $qty) {
-                    throw new Exception('Niet genoeg voorraad voor ' . $prod['name']);
-                }
-                $stockUpdateStmt->execute([$qty, $pid]);
+                throw new Exception('Niet genoeg voorraad in maat ' . $size . ' voor ' . $prod['name']);
             }
         } else {
             if ((int)$prod['stock'] < $qty) {
@@ -413,35 +418,13 @@ try {
     // 'm later via api/order_confirm.php op 'confirmed' kan zetten (geen IDOR).
     $_SESSION['last_order_id'] = $orderId;
 
-    $orderEmailSent = false;
-    $orderEmailHint = null;
-    $pk = trim((string)($cfg['emailjs_pk'] ?? ''));
-    $svc = trim((string)($cfg['emailjs_service_order'] ?? ''));
-    $tpl = trim((string)($cfg['emailjs_template_order'] ?? ''));
-    $accessTok = trim((string)($cfg['emailjs_access_token'] ?? ''));
-    if ($pk !== '' && $svc !== '' && $tpl !== '') {
-        $tplParams = kits_emailjs_order_confirmation_params(
-            $cfg,
-            $orderId,
-            $data,
-            $data['items'],
-            (float) $subtotal,
-            (float) $discount,
-            (float) $shipping,
-            (float) $total,
-            $couponApplied
-        );
-        $sendErr = kits_emailjs_send_rest($pk, $svc, $tpl, $tplParams, $accessTok);
-        if ($sendErr === null) {
-            $orderEmailSent = true;
-        } else {
-            kits_log('warning', 'order_confirmation_email_failed', ['order_id' => $orderId, 'error' => $sendErr]);
-            if (stripos($sendErr, 'non-browser') !== false) {
-                $orderEmailHint = 'emailjs_allow_nonbrowser';
-            } elseif (stripos($sendErr, 'private') !== false && stripos($sendErr, 'key') !== false) {
-                $orderEmailHint = 'emailjs_private_key';
-            }
-        }
+    // Bestelling staat al vast; een mislukte mail mag de bestelling nooit laten falen.
+    $sendErr = kits_send_mail($cfg, kits_order_mail_params(
+        $cfg, $orderId, $data, $data['items'], (float)$discount, (float)$shipping, (float)$total, $couponApplied
+    ), 'order');
+    $orderEmailSent = $sendErr === null;
+    if (!$orderEmailSent) {
+        kits_log('warning', 'order_confirmation_email_failed', ['order_id' => $orderId, 'error' => $sendErr]);
     }
 
     $successPayload = json_encode([
@@ -453,7 +436,6 @@ try {
         'shipping'           => (float) $shipping,
         'total'              => (float) $total,
         'order_email_sent'   => $orderEmailSent,
-        'order_email_hint'   => $orderEmailHint,
     ], JSON_UNESCAPED_UNICODE);
     $_SESSION[$idemSlot] = ['ts' => time(), 'body' => $successPayload];
 

@@ -57,3 +57,88 @@ function detectProductVersion(p) {
   if (hay.includes('fanversie') || hay.includes('fan versie') || hay.includes('fansversie')) return 'fan';
   return 'fan';
 }
+
+
+// Shared kit identity: keep each player product and its stock independent.
+const KIT_WORD = /^(\d{4}|\d{2}\/\d{2}|thuistenue|uittenue|derdetenue|zomertenue|zomershirt|kit|special|roze|beige|wit|zwart|donkerblauw|blauw|rood|groen|geel)$/i;
+function splitPlayerName(name) {
+  const m = String(name || '').match(/^(.*\S)\s*#\s*(\d{1,2})\s*$/);
+  if (!m) return { kit: String(name || ''), player: '', num: '' };
+  const w = m[1].split(/\s+/);
+  let i = w.length - 1;
+  while (i > 0 && !KIT_WORD.test(w[i])) i--;
+  if (i <= 0 || i === w.length - 1) return { kit: m[1], player: '', num: m[2] };
+  return { kit: w.slice(0, i + 1).join(' '), player: w.slice(i + 1).join(' '), num: m[2] };
+}
+
+function kitFamilyKey(p) {
+  const n = splitPlayerName(p.name);
+  const groupName = String(p.kit_group || n.kit).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  // Never merge an unrecognised printed name with another product.
+  if (!p.kit_group && n.num && !n.player) return 'product:' + p.id;
+  return [groupName,
+    p.league || '', p.cat || '', p.version || 'fan'].join('|');
+}
+function kitFamilyMembers(p, products) {
+  const key = kitFamilyKey(p);
+  return products.filter(x => kitFamilyKey(x) === key);
+}
+function groupKitProducts(products) {
+  const groups = new Map();
+  products.forEach(p => {
+    const key = kitFamilyKey(p);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  });
+  return Array.from(groups.values());
+}
+function kitAvailableSizes(products, version = 'all') {
+  const found = new Set();
+  products.forEach(p => {
+    const maps = version === 'fan' ? [p.stock_sizes] : version === 'player'
+      ? [p.player_stock_sizes && Object.keys(p.player_stock_sizes).length ? p.player_stock_sizes : p.stock_sizes] : [p.stock_sizes, p.player_stock_sizes];
+    maps.forEach(ss => { if (ss && typeof ss === 'object') Object.entries(ss).forEach(([s,q]) => {
+      if (Number(q) > 0) found.add(s === '2XL' ? 'XXL' : s);
+    }); });
+  });
+  const numeric = Array.from(found).filter(s => /^\d{2,3}$/.test(s)).sort((a,b) => Number(a) - Number(b));
+  return [...['XS','S','M','L','XL','XXL','3XL','4XL'].filter(s => found.has(s)), ...numeric];
+}
+
+function kitPrintMode(p) {
+  if (['fixed','custom','none'].includes(p?.print_mode)) return p.print_mode;
+  return splitPlayerName(p?.name).player ? 'fixed' : 'optional';
+}
+function kitVariantLabel(p) {
+  if (p.variant_label) return String(p.variant_label);
+  if (kitPrintMode(p) === 'custom') return 'Eigen naam en nummer';
+  const n = splitPlayerName(p.name);
+  return n.player ? n.player + ' #' + n.num : kitPrintMode(p) === 'none' ? 'Zonder bedrukking' : 'Eigen naam / onbedrukt';
+}
+function kitPrintFee(p, fallback = 5) {
+  const v = p?.custom_print_price;
+  return v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : Number(fallback);
+}
+
+function kitStartingPrice(p, fallback = 5) {
+  return Number(p?.price || 0) + (kitPrintMode(p) === 'custom' ? kitPrintFee(p, fallback) : 0);
+}
+
+// Personalization changes the cart line, never the physical stock it uses.
+function kitCartQtyUsed(p, size, version, lines, exceptLine = null) {
+  const bucket = (s, v) => {
+    const player = v === 'player' && p.player_stock_sizes && Object.keys(p.player_stock_sizes).length > 0;
+    const sizes = player ? p.player_stock_sizes : p.stock_sizes;
+    return (player ? 'player' : 'fan') + '|' + (sizes && typeof sizes === 'object' ? (s === '2XL' ? 'XXL' : s) : '*');
+  };
+  const target = bucket(size, version);
+  return lines.reduce((sum, line) => sum + (line !== exceptLine && Number(line.id) === Number(p.id) && bucket(line.size, line.version || 'fan') === target ? Math.max(0, Number(line.qty) || 0) : 0), 0);
+}
+
+// Both cart views use the same route. Personal names never go in the URL.
+function kitAnotherNameHref(product, line) {
+  if (!product || !['optional','custom'].includes(kitPrintMode(product))) return '';
+  const slug = String(product.id) + '-' + String(product.name || '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  const query = new URLSearchParams({slug, another:'1', size:String(line.size || ''), version:line.version === 'player' ? 'player' : 'fan'});
+  return 'product.php?' + query.toString();
+}

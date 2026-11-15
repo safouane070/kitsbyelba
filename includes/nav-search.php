@@ -11,6 +11,6 @@
     <strong>Zoeken</strong>
     <button type="button" class="nav-search-close" onclick="closeNavSearch()" aria-label="Zoekvenster sluiten">&times;</button>
   </div>
-  <input id="navSearchInput" class="nav-search-field" aria-label="Zoek producten" placeholder="Zoek op club, land of competitie" autocomplete="off" oninput="renderNavSearchSuggestions(this.value)" onkeydown="handleNavSearchKeydown(event)">
+  <input id="navSearchInput" class="nav-search-field" aria-label="Zoek producten" placeholder="Zoek op speler, club of land" autocomplete="off" oninput="renderNavSearchSuggestions(this.value)" onkeydown="handleNavSearchKeydown(event)">
   <div class="nav-search-results" id="navSearchResults"></div>
 </div>

@@ -22,11 +22,11 @@ $faqs = [
     ['Wat is de levertijd?', '<strong>Op voorraad:</strong> meestal <strong>1–2 werkdagen</strong>. <strong>Nabestelling:</strong> <strong>7–12 werkdagen</strong>. Voor de actuele status kun je altijd WhatsAppen.'],
     ['Wat zijn de verzendkosten?', 'Verzenden kost <strong>€' . $eur($cfg['shipping_cost'] ?? 4.99) . '</strong> via PostNL. Vanaf <strong>€' . $free . '</strong> is verzending gratis, automatisch bij afrekenen.'],
     ['Is er een kortingscode?', $promoFaq],
-    ['Hoe volg ik mijn pakket?', 'Zodra je bestelling verstuurd is, sturen we de <strong>PostNL track &amp; trace</strong> via WhatsApp.'],
+    ['Hoe volg ik mijn pakket?', 'Zodra je bestelling verstuurd is, ontvang je de <strong>PostNL track &amp; trace</strong> per e-mail. Je kunt ons ook WhatsAppen.'],
     ['Zijn dit originele shirts?', 'Het zijn <strong>replica’s</strong> met dezelfde uitstraling als de officiële tenues, tegen een scherpere prijs.'],
     ['Kloppen alle logo’s op het shirt?', 'Ja, logo’s, clubbadges en sponsors worden <strong>correct en nauwkeurig</strong> aangebracht, zoals op de officiële tenues.'],
     ['Verschil fan- en player version?', 'De <strong>fan version</strong> heeft een ruimere pasvorm voor dagelijks dragen. De <strong>player version</strong> valt slanker: neem vaak één maat groter. Zie de <a href="maattabel.php">maattabel</a>.'],
-    ['Kan ik naam en nummer laten bedrukken?', 'Ja. Kies <strong>bedrukking</strong> bij je bestelling. Naam en/of nummer samen is één vaste meerprijs van <strong>+€' . $eur($cfg['custom_printing_price'] ?? 5) . ' per shirt</strong>. Een <strong>badge/patch</strong> (Champions League, eigen competitie, enz.) kost <strong>+€' . $eur($cfg['badge_extra_price'] ?? 3) . '</strong> extra per shirt.'],
+    ['Kan ik naam en nummer laten bedrukken?', 'Op de productpagina zie je of een vaste speler is inbegrepen of je een eigen naam en nummer kunt kiezen. Bij een vast spelersshirt is die bedrukking al in de prijs opgenomen. Voor een eigen naam kies je een uitvoering die eigen bedrukking aanbiedt, of neem je contact op via WhatsApp. Naam en/of nummer samen is één vaste meerprijs van <strong>+€' . $eur($cfg['custom_printing_price'] ?? 5) . ' per shirt</strong>. Een <strong>badge/patch</strong> (Champions League, eigen competitie, enz.) kost <strong>+€' . $eur($cfg['badge_extra_price'] ?? 3) . '</strong> extra per shirt.'],
     ['Kan ik retourneren?', 'Wij accepteren geen retouren. Uitzondering: als er een fout aan onze kant is (bijv. verkeerd product gestuurd), lossen we dat gratis op.'],
     ['Hoe neem ik contact op?', 'We zijn <strong>bereikbaar via WhatsApp</strong>. Stuur een bericht, we reageren zo snel mogelijk.'],
 ];

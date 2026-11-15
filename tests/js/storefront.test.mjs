@@ -11,6 +11,35 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
+test('cart size limit never borrows another size and merges XXL aliases', () => {
+  const source = read('js/shop-core.js');
+  const fn = source.match(/function maxQtyForProductSize\([\s\S]*?\n}/)[0];
+  const ctx = vm.createContext({versionStockSizes: p => p.stock_sizes});
+  vm.runInContext(fn, ctx);
+  assert.equal(ctx.maxQtyForProductSize({stock:3,stock_sizes:{S:3}},'L','fan'),0);
+  assert.equal(ctx.maxQtyForProductSize({stock:3,stock_sizes:{}},'M','fan'),0);
+  assert.equal(ctx.maxQtyForProductSize({stock:2,stock_sizes:{XXL:1,'2XL':1}},'XXL','fan'),2);
+});
+
+test('PDP cart preserves each line version independently of the displayed product version', () => {
+  const source=read('js/product-page.js');
+  const functions=['versionStockSizes','maxQtyForProductSize','clampPdpCartToStock'].map(name=>source.match(new RegExp('function '+name+'\\([\\s\\S]*?\\n}'))[0]).join('\n');
+  const p={id:1,stock:5,stock_sizes:{M:5},player_stock_sizes:{M:0}};
+  const ctx=vm.createContext({PRODUCTS:[p],pdpCart:[{id:1,size:'M',version:'fan',qty:2}],pickedVersion:'player',localStorage:{setItem(){}},CART_STORAGE_KEY:'test'});
+  vm.runInContext(read('js/product-classify.js'),ctx);
+  vm.runInContext(functions,ctx);ctx.clampPdpCartToStock();
+  assert.equal(ctx.pdpCart.length,1);assert.equal(ctx.pdpCart[0].qty,2);
+  assert.equal(ctx.maxQtyForProductSize(p,'L','fan'),0);
+});
+
+test('kit filters recognize Dutch home, away and third names used by the catalog', () => {
+  const s=read('js/shop-core.js');const ctx=vm.createContext({});
+  vm.runInContext(['productHaystack','detectKitVariant'].map(n=>s.match(new RegExp('function '+n+'\\([\\s\\S]*?\\n}'))[0]).join('\n'),ctx);
+  assert.equal(ctx.detectKitVariant({name:'Spanje Thuistenue WK 2026 Pedri #20'}),'home');
+  assert.equal(ctx.detectKitVariant({name:'Marokko Uittenue WK 2026 Hakimi #2'}),'away');
+  assert.equal(ctx.detectKitVariant({name:'FC Barcelona Derde Shirt 26/27'}),'third');
+});
+
 // Alles-slikkende stub: elke property/aanroep geeft weer een stub, zodat UI-code zonder echte DOM kan draaien.
 function stub(over = {}) {
   return new Proxy(function () {}, {
@@ -79,11 +108,27 @@ function shopInlineScript() {
   return src;
 }
 
-const SHOP = ['js/product-classify.js', 'js/shop-core.js'];
+const SHOP = ['js/product-classify.js', 'js/cart-shared.js', 'js/shop-core.js'];
 // shop.html-context: shop-core + het inline pagina-script (declareert CONFIG, filterstate, renderGrid …)
 const shopPage = (opts = {}) => load(SHOP, { ...opts, inline: [['shop.html#inline', shopInlineScript()]] });
 const gridEl = () => ({ innerHTML: '', classList: { add() {}, remove() {}, toggle() {} } });
 const cards = (el) => (el.innerHTML.match(/class="pcard /g) || []).length;
+
+test('different personalizations share the same physical shirt stock', () => {
+  const {run}=shopPage();
+  run("PRODUCTS=[{id:991,name:'Blank shirt',price:30,stock:1,stock_sizes:{M:1}}]; cart=[];");
+  run("mergeCartItem({id:991,size:'M',version:'fan',printing_option:'custom',print_name:'Alice',qty:1}); mergeCartItem({id:991,size:'M',version:'fan',printing_option:'custom',print_name:'Bob',qty:1});");
+  assert.equal(run('cart.reduce((sum,i)=>sum+i.qty,0)'),1);
+  run("cart.push({id:991,size:'M',version:'fan',printing_option:'custom',print_name:'Bob',qty:1}); clampCartToStock();");
+  assert.equal(run('cart.reduce((sum,i)=>sum+i.qty,0)'),1, 'restoring two stored lines also enforces the shared limit');
+});
+
+test('order confirmation displays customer print text as text rather than HTML', () => {
+  const ccard={innerHTML:''};const {run}=shopPage({els:{ccard}});
+  run("showConfirm('KD-TEST','test@example.invalid',35,0,[{id:1,name:'Shirt <b>',size:'M',qty:1,price:35,printing_option:'custom',print_name:'<img src=x>',print_number:'7'}],0,'https://wa.me/1',true)");
+  assert.ok(!ccard.innerHTML.includes('<img src=x>'));
+  assert.ok(ccard.innerHTML.includes('&lt;img src=x&gt;'));
+});
 
 test('scripts laden zonder fouten (classify, shop-core, home, shop-inline)', () => {
   load([...SHOP, 'js/home.js'], { pathname: '/' });
@@ -216,4 +261,55 @@ test('shop: filteropties zonder producten worden verborgen', () => {
   run('pruneRefineOptions()');
   assert.deepEqual(color.opts.filter((o) => !o.disabled).map((o) => o.value), ['all', 'pink', 'beige']);
   assert.equal(version.style.display, 'none', 'alleen fan → versiefilter heeft geen zin');
+});
+
+test('printed player product ignores stale custom name without charging twice; blank shirt allows custom printing', () => {
+  const els = { printName: stub({value:'Another'}), printNumber: stub({value:'10'}), printBadges: stub({value:''}) };
+  const {run} = load(['js/product-classify.js','js/product-page.js'], {els});
+  run("CONFIG = {customPrintingPrice:5, badgeExtraPrice:3}; P = PRODUCTS[0];");
+  assert.equal(run('getPendingPrintFields().printing_option'),'none');
+  assert.equal(run('pdpUnitPrice(getPendingPrintFields()).unit'),37.5);
+  run("P = PRODUCTS[4];");
+  assert.equal(run('getPendingPrintFields().printing_option'),'custom');
+  assert.equal(run('pdpUnitPrice(getPendingPrintFields()).unit'),42.5);
+});
+
+test('grouped shop respects player search and per-player size filter', () => {
+ const grid = gridEl();
+ const {run} = shopPage({els:{grid}});
+ run("PRODUCTS = [{id:10,name:'Spanje Thuistenue WK 2026 Pedri #20',price:37.5,stock:1,stock_sizes:{M:1},in_voorraad:1},{id:11,name:'Spanje Thuistenue WK 2026 Lamine Yamal #19',price:37.5,stock:1,stock_sizes:{S:1},in_voorraad:1}]; resetShopFilters(); renderGrid('all');");
+ assert.equal(cards(grid),1);
+ assert.match(grid.innerHTML,/Pedri #20/); assert.match(grid.innerHTML,/Lamine Yamal #19/);
+ run("currentSizeFilter='S';renderGrid('all');");
+ assert.equal(cards(grid),1); assert.doesNotMatch(grid.innerHTML,/Pedri/);
+ run("currentSizeFilter='all';currentSearchTerm='pedri';renderGrid('all');");
+ assert.match(grid.innerHTML,/Pedri/); assert.doesNotMatch(grid.innerHTML,/Yamal/);
+});
+
+test('per-shirt printing fee survives both cart recalculations and supports zero', () => {
+ const {run}=shopPage();
+ run("PRODUCTS[4].custom_print_price=7.5; cart=[{id:5,price:0,qty:1,version:'fan',printing_option:'custom',print_name:'Elbaa'}];recalcCartPrintingPrices();");
+ assert.equal(run('cart[0].price'),45);
+ run("PRODUCTS[4].custom_print_price=0;recalcCartPrintingPrices();");
+ assert.equal(run('cart[0].price'),37.5);
+ const el={printName:stub({value:'Elbaa'}),printNumber:stub({value:'10'}),printBadges:stub({value:''})};
+ const pdp=load(['js/product-classify.js','js/product-page.js'],{els:el});
+ pdp.run("CONFIG={customPrintingPrice:5};P=PRODUCTS[4];P.custom_print_price=7.5;");
+ assert.equal(pdp.run('pdpUnitPrice(getPendingPrintFields()).unit'),45);
+ pdp.run("pdpCart=[{id:5,price:0,version:'fan',printing_option:'custom',print_name:'Elbaa',print_number:'10'}];recalcPdpCartLinePrices();");
+ assert.equal(pdp.run('pdpCart[0].price'),45);
+});
+
+test('admin order summary exposes shirt, personalization, size, quantity, customer, total and next action safely', () => {
+ const {ctx,run}=shopPage();
+ const source=read('js/admin.js');
+ const start=source.indexOf('function orderItemsCompactHtml(');
+ const end=source.indexOf('(function initAdminMenuFocus()',start);
+ assert.ok(start>0 && end>start);
+ ctx.badge=s=>'<span>'+s+'</span'; ctx.statusLabelNl=s=>s;
+ vm.runInContext(source.slice(start,end),ctx);
+ ctx.order={id:12,order_id:'KD-12',customer_name:'Klant <script>',city:'Amsterdam',total:42.5,status:'paid',items:[{name:'Spanje Thuistenue',quantity:2,size:'M',printing_option:'custom',print_name:'ELBAA',print_number:'10',price:37.5}]};
+ const html=run('dashboardOrderHtml(order)');
+ for(const text of ['Spanje Thuistenue','2×','Maat M','ELBAA','#10','€42,50','Klaar om te verzenden','Details en acties'])assert.ok(html.includes(text),text);
+ assert.ok(html.includes('&lt;script&gt;'));assert.ok(!html.includes('<script>'));
 });
