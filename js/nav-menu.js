@@ -15,6 +15,7 @@
       button.setAttribute('aria-expanded', String(open));
       button.setAttribute('aria-label', open ? 'Menu sluiten' : 'Menu openen');
       document.body.classList.toggle('kbe-menu-open', open);
+      document.documentElement.classList.toggle('kbe-menu-open', open);
       menu.inert = media.matches && !open;
       if (backdrop) backdrop.hidden = !open;
       const nav = button.closest('nav');
@@ -38,6 +39,10 @@
       }
     });
     media.addEventListener('change', () => setOpen(false));
+    // Vangnet (iOS negeert soms de scroll-lock): scrolt de pagina toch, dan dicht in plaats van los zweven
+    let openY = 0;
+    button.addEventListener('click', () => { openY = scrollY; });
+    window.addEventListener('scroll', () => { if (open && Math.abs(scrollY - openY) > 40) setOpen(false); }, {passive:true});
     window.addEventListener('pageshow', () => setOpen(false));
     setOpen(false);
   }
