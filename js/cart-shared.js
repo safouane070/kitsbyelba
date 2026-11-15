@@ -15,6 +15,14 @@ function kbeCartTotals(lines, config, coupon = null) {
   const shippingCents = !lines.length || subtotalCents >= cents(threshold) ? 0 : Math.max(0, cents(config.shippingCost));
   return {subtotal:subtotalCents / 100, discount:discountCents / 100, shipping:shippingCents / 100, total:(subtotalCents - discountCents + shippingCents) / 100, remaining:Math.max(0, cents(threshold) - subtotalCents) / 100};
 }
+/** "Nog €x tot gratis verzending" (of: bereikt). Bedragen uit kbeCartTotals, zodat de drempel overal gelijk telt. */
+function kbeShipProgressHtml(amounts, config) {
+  const threshold = Math.max(0, Number(config.freeShippingFrom) || 40);
+  if (!threshold || amounts.subtotal <= 0) return '';
+  if (amounts.remaining <= 0) return '<p class="ship-free-msg">Je bestelling wordt gratis verzonden</p>';
+  const pct = Math.min(100, Math.round(amounts.subtotal / threshold * 100));
+  return `<div class="ship-progress"><p class="sp-text">Nog <strong>${kbeCartMoney(amounts.remaining)}</strong> tot gratis verzending</p><div class="sp-bar" role="progressbar" aria-label="Voortgang naar gratis verzending" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="sp-fill" style="width:${pct}%"></div></div></div>`;
+}
 function kbeCartLinesHtml(lines, products, controls) {
   const esc = kbeCartEscape;
   return lines.map((item, index) => {

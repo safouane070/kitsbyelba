@@ -415,14 +415,14 @@ include __DIR__ . '/includes/footer.php';
   </div>
   <div class="kbe-cart-scroll"><div class="cbody" id="cbody">
     <div class="cempty"><div class="cempty-ico" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="13" rx="2"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg></div><p>Je winkelwagen is leeg.<br>Voeg tenues toe om te starten.</p><button type="button" class="cart-empty-cta" onclick="closeCart()">Terug naar winkelen</button></div>
-  </div><div class="kbe-cart-details" id="cartDetails"><div class="kbe-cart-money"><div class="ctot-row"><span>Subtotaal</span><span id="tSub">€0,00</span></div><div class="ctot-row" id="discountCartRow" style="display:none"><span id="discountCartLabel">Korting</span><span id="discountCartAmt">-€0,00</span></div><div class="ctot-row"><span>Verzending</span><span id="tShip">€4.99</span></div></div><details class="kbe-cart-coupon" id="cartCouponDetails"><summary>Kortingscode toevoegen</summary><div class="cart-coupon">
+  </div><div class="kbe-cart-details" id="cartDetails"><div id="ship-progress-wrap"></div><div class="kbe-cart-money"><div class="ctot-row"><span>Subtotaal</span><span id="tSub">€0,00</span></div><div class="ctot-row" id="discountCartRow" style="display:none"><span id="discountCartLabel">Korting</span><span id="discountCartAmt">-€0,00</span></div><div class="ctot-row"><span>Verzending</span><span id="tShip">€4.99</span></div></div><details class="kbe-cart-coupon" id="cartCouponDetails"><summary>Kortingscode toevoegen</summary><div class="cart-coupon">
       <div class="cart-coupon-row">
         <input class="finput" id="cartCouponInput" placeholder="Kortingscode" aria-label="Kortingscode">
         <button type="button" onclick="applyCouponFromCart()">Toepassen</button>
       </div>
       <p class="cart-coupon-feedback" id="cartCouponFeedback"></p>
       <button type="button" id="cartCouponRemoveBtn" class="cart-coupon-remove" onclick="removeAppliedCoupon()">Korting wijzigen of verwijderen</button>
-    </div></details><div class="cart-actions"><button type="button" class="cart-continue-btn" onclick="closeCart()">Verder winkelen</button><button type="button" class="cart-clear-btn" onclick="clearCart()">Leegmaken</button></div><div id="ship-progress-wrap" hidden></div></div></div>
+    </div></details><div class="cart-actions"><button type="button" class="cart-continue-btn" onclick="closeCart()">Verder winkelen</button><button type="button" class="cart-clear-btn" onclick="clearCart()">Leegmaken</button></div></div></div>
   <div class="cfoot" id="cfoot"><div class="ctot-row grand cart-grand-total"><span>Totaal</span><span id="tTot">€0,00</span></div><button type="button" class="wa-order-btn" id="checkoutBtn" onclick="openModal()">Verder met bestellen</button><p class="cart-checkout-note">Je betaalt daarna met een Tikkie via WhatsApp.</p></div>
 </div>
 
@@ -442,7 +442,7 @@ include __DIR__ . '/includes/footer.php';
             <div class="fg"><label class="flabel" for="fName">Volledige naam</label><input class="finput" id="fName" autocomplete="name" maxlength="120" required aria-describedby="fNameError"><span class="checkout-field-error" id="fNameError" hidden></span></div>
             <div class="checkout-field-pair">
               <div class="fg"><label class="flabel" for="fEmail">E-mail</label><input class="finput" id="fEmail" type="email" autocomplete="email" maxlength="254" placeholder="jij@voorbeeld.nl" required aria-describedby="fEmailError"><span class="checkout-field-error" id="fEmailError" hidden></span></div>
-              <div class="fg"><label class="flabel" for="fPhone">WhatsApp-nummer</label><input class="finput" id="fPhone" type="tel" autocomplete="tel" maxlength="30" placeholder="06 12345678" required aria-describedby="fPhoneError"><span class="checkout-field-error" id="fPhoneError" hidden></span></div>
+              <div class="fg"><label class="flabel" for="fPhone">WhatsApp-nummer</label><input class="finput" id="fPhone" type="tel" autocomplete="tel" maxlength="30" placeholder="06 12345678" required aria-describedby="fPhoneHint fPhoneError"><p class="checkout-field-hint" id="fPhoneHint">Hierop sturen we je betaalverzoek (Tikkie) en updates over je bestelling.</p><span class="checkout-field-error" id="fPhoneError" hidden></span></div>
             </div>
           </fieldset>
           <fieldset class="checkout-group">
@@ -462,7 +462,7 @@ include __DIR__ . '/includes/footer.php';
         <div class="checkout-confirm">
           <p class="checkout-error-summary" id="checkoutError" role="alert" hidden></p>
           <button type="submit" class="msub" id="msub">Verstuur naar WhatsApp</button>
-          <p class="checkout-payment-note">Je verstuurt je bestelling via WhatsApp. Daarna ontvang je een Tikkie, meestal binnen 24 uur.</p>
+          <p class="checkout-payment-note">Je verstuurt je bestelling via WhatsApp. Daarna ontvang je een Tikkie, meestal binnen 24 uur.</p><p class="checkout-return-note">Retourneren is niet mogelijk, behalve als wij een fout maken. <a href="faq.php">Lees de voorwaarden in de FAQ</a>.</p>
         </div>
         </aside>
       </form>
@@ -644,6 +644,7 @@ Promise.all([
   openProductFromUrl();
   const __qs = new URLSearchParams(window.location.search);
   if (__qs.get('checkout') === '1' && cart.length) {
+    kbeRememberCheckoutReturn(__qs);
     openModal();
     try { history.replaceState({}, '', location.pathname); } catch (_) {}
   } else if (__qs.get('openCart') === '1' && cart.length) {

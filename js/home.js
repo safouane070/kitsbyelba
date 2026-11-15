@@ -100,6 +100,7 @@ Promise.all([
   openProductFromUrl();
   const __qs = new URLSearchParams(window.location.search);
   if (__qs.get('checkout') === '1' && cart.length) {
+    kbeRememberCheckoutReturn(__qs);
     openModal();
     try { history.replaceState({}, '', location.pathname); } catch (_) {}
   } else if (__qs.get('openCart') === '1' && cart.length) {
@@ -464,7 +465,7 @@ function populateCategoryImages() {
     if (p) {
       homeMarkUsed(p);
       if (cat === 'retro' && Number(p.id) === 500) el.style.backgroundImage = "url('images/categories/retro-landscape-v3.webp')";
-      else if (cat === 'voorraad' && Number(p.id) === 504) el.style.backgroundImage = "url('images/categories/leao-portugal-landscape.webp')";
+      else if (cat === 'voorraad' && Number(p.id) === 504) el.style.backgroundImage = "url('images/categories/leao-portugal-landscape-1000.webp')";
       else setCardBg(el, p.image||p.image2||p.image3);
     }
   });

@@ -24,3 +24,6 @@ footer h2{margin:0 0 10px;font-family:var(--font-body);font-size:12px;font-weigh
   .foot-inner>.foot-col:last-child{grid-column:1/-1}
   .foot-bottom{flex-direction:column;padding-bottom:96px} /* ruimte voor de zwevende WhatsApp-knop */
 }
+
+/* Touch: footerlinks 44px hoog (was 32px) */
+@media (pointer:coarse){.foot-col a{padding:12px 0}}

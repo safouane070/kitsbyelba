@@ -19,7 +19,7 @@ $slugQ = isset($_GET['slug']) ? (string)$_GET['slug'] : '';
 $pdpId = 0;
 if ($slugQ !== '' && preg_match('/^(\d+)/', $slugQ, $m)) { $pdpId = (int)$m[1]; }
 elseif (isset($_GET['id']) && ctype_digit((string)$_GET['id'])) { $pdpId = (int)$_GET['id']; }
-$contactEmail = 'KitsByElbaa@outlook.com';
+$contactEmail = 'info@kitsbyelbaa.nl';
 $pdpWaDigits = preg_replace('/\D/', '', (string)($cfg['whatsapp'] ?? '31684446255')) ?: '31684446255';
 $pdpWaDisplay = '+31 6 84446255';
 $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
@@ -175,7 +175,6 @@ if ($seoImage !== '') {
       <section class="kit-choices" id="kitChoices" hidden aria-labelledby="kitChoiceTitle">
         <h2 id="kitChoiceTitle">Kies je bedrukking</h2>
         <div id="kitPlayerChoices" class="kit-player-choices"></div>
-        <p class="kit-choice-hint">Kies daarna je maat.</p>
       </section>
       <div class="kit-print-included" id="kitPrintIncluded" hidden></div>
       <a id="kitCustomRequest" class="kit-custom-request" hidden target="_blank" rel="noopener">Eigen naam en nummer? Vraag naar de mogelijkheden</a>
@@ -235,7 +234,7 @@ if ($seoImage !== '') {
       <p id="kitSelectionSummary" class="kit-selection-summary" aria-live="polite"></p>
       <p id="pOrderPrice" class="pdp-order-price" aria-live="polite" aria-atomic="true"></p>
       <div class="qtyrow">
-        <div class="qty"><button type="button" onclick="chgQty(-1)" aria-label="Aantal verlagen">−</button><span id="qtyV">1</span><button type="button" onclick="chgQty(1)" aria-label="Aantal verhogen">+</button></div>
+        <div class="qty"><button type="button" id="qtyMinus" onclick="chgQty(-1)" aria-label="Aantal verlagen">−</button><span id="qtyV" aria-live="polite">1</span><button type="button" id="qtyPlus" onclick="chgQty(1)" aria-label="Aantal verhogen">+</button></div><p class="qty-max" id="qtyMax" hidden></p>
         <button type="button" class="cta" id="addBtn" onclick="addToCart()">In winkelwagen</button>
       </div>
       <p id="samePrintHint" class="pdp-same-print-hint" hidden>Deze shirts krijgen dezelfde naam en hetzelfde nummer. Voor verschillende namen: kies aantal 1, voeg dit shirt toe en kies in je mand “Nog één met andere naam”.</p>
@@ -284,7 +283,7 @@ if ($seoImage !== '') {
     <span class="pdp-cart-title" id="pcartTitle">Winkelwagen · 0</span>
     <button type="button" class="pdp-cart-close" onclick="closePdpCart()" aria-label="Sluiten">✕</button>
   </div>
-  <div class="kbe-cart-scroll"><div class="pdp-cart-body" id="pcartBody"><div class="pdp-empty">Je winkelwagen is leeg.<br><button type="button" class="pdp-empty-cta" onclick="closePdpCart()">Terug naar winkelen</button></div></div><div class="kbe-cart-details" id="pdpCartDetails"><div class="kbe-cart-money"><div class="pdp-total"><span>Subtotaal</span><span id="pcartTotal">€0,00</span></div><div class="pdp-discount" id="pcDiscount" style="display:none"><span id="pcDiscountLabel">Korting</span><span id="pcDiscountAmt">-€0,00</span></div><div class="pdp-total"><span>Verzending</span><span id="pcartShipping">€0,00</span></div></div><details class="kbe-cart-coupon" id="pdpCartCoupon"><summary>Kortingscode toevoegen</summary><div class="pdp-coupon">
+  <div class="kbe-cart-scroll"><div class="pdp-cart-body" id="pcartBody"><div class="pdp-empty">Je winkelwagen is leeg.<br><button type="button" class="pdp-empty-cta" onclick="closePdpCart()">Terug naar winkelen</button></div></div><div class="kbe-cart-details" id="pdpCartDetails"><div id="pdpShipProgress"></div><div class="kbe-cart-money"><div class="pdp-total"><span>Subtotaal</span><span id="pcartTotal">€0,00</span></div><div class="pdp-discount" id="pcDiscount" style="display:none"><span id="pcDiscountLabel">Korting</span><span id="pcDiscountAmt">-€0,00</span></div><div class="pdp-total"><span>Verzending</span><span id="pcartShipping">€0,00</span></div></div><details class="kbe-cart-coupon" id="pdpCartCoupon"><summary>Kortingscode toevoegen</summary><div class="pdp-coupon">
       <div class="pdp-coupon-row">
         <input id="pcCouponInput" placeholder="Kortingscode" aria-label="Kortingscode">
         <button type="button" onclick="applyPdpCoupon()">Toepassen</button>

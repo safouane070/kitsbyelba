@@ -18,7 +18,7 @@
 .kbe-cart-size{display:flex;align-items:center;gap:8px;font-size:13px;color:#62665b}
 .kbe-cart-size select{min-height:44px;max-width:82px;padding:6px 8px;font:inherit;font-size:16px;color:#20231d;background:#fff;border:1px solid #d3d6cc;border-radius:6px}
 .kbe-cart-quantity{display:flex;align-items:center;border:1px solid #d3d6cc;border-radius:6px;overflow:hidden;font-size:14px}
-.kbe-cart-quantity button{width:36px;min-height:44px;padding:0;border:0;background:#fff;color:#20231d;font:inherit;font-size:17px;cursor:pointer}
+.kbe-cart-quantity button{width:44px;min-height:44px;padding:0;border:0;background:#fff;color:#20231d;font:inherit;font-size:17px;cursor:pointer}
 .kbe-cart-quantity span{min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
 .kbe-cart-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:4px}
 .kbe-cart-link{display:inline-flex;align-items:center;min-height:44px;border:0;padding:6px 0;background:none;font:inherit;font-size:13px;line-height:1.4;color:#4e5248;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -42,11 +42,15 @@
 .kbe-cart .cart-coupon-feedback,.kbe-cart .pdp-coupon-fb{font-size:14px;line-height:1.5;margin:8px 0 0;color:#4e5248}
 .kbe-cart .cart-coupon-feedback.err,.kbe-cart .pdp-coupon-fb.err{color:#a12f25}
 .kbe-cart .cart-coupon-remove,.kbe-cart .pdp-coupon-remove{min-height:44px;margin:0;padding:8px 0;font:inherit;font-size:14px;color:#62665b}
-.kbe-cart .cart-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-direction:row;margin:8px 0 0!important}
-.kbe-cart .cart-actions button{width:auto;white-space:nowrap;min-height:44px;margin:0;padding:8px 0;border:0!important;background:none!important;color:#62665b!important;font:inherit;font-size:13px;letter-spacing:0;text-transform:none;text-decoration:none}
+/* "Verder winkelen" is een echte tweede knop; "Leegmaken" een rustige link eronder, weg van de vingers */
+.kbe-cart .cart-actions{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:12px 0 0!important}
+.kbe-cart .cart-actions .cart-continue-btn{width:100%;min-height:48px;margin:0;padding:12px 16px;border:1px solid #cfd2c8!important;border-radius:8px!important;background:#fff!important;color:#20231d!important;font:inherit;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;text-decoration:none;cursor:pointer}
+.kbe-cart .cart-actions .cart-clear-btn{align-self:center;width:auto;min-height:44px;margin:0;padding:8px 12px;border:0!important;background:none!important;color:#62665b!important;font:inherit;font-size:13px;letter-spacing:0;text-transform:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .kbe-cart-empty{padding:48px 0;text-align:center;font-size:16px;line-height:1.6;color:#62665b}
 .kbe-cart-empty button{min-height:48px;margin-top:16px;padding:12px 24px;border:0;border-radius:8px;background:#20231d;color:#fff;font:inherit;cursor:pointer}
-.kbe-cart #ship-progress-wrap{display:none}
+.kbe-cart .ship-progress,.kbe-cart .ship-free-msg{margin:0 0 16px;border-radius:8px}
+.kbe-cart .sp-text{font-size:13px;line-height:1.5;color:#2f4a2a;margin:0 0 8px}
+.kbe-cart .ship-free-msg{font-size:13px;color:#2f4a2a;text-align:left}
 .kbe-cart :is(button,a,input,select,summary):focus-visible,.kbe-checkout :is(button,input,select,summary):focus-visible{outline:2px solid #9a782d;outline-offset:3px}
 /* Checkout is one clear page inside the existing protected dialog. */
 .mbg:has(.kbe-checkout){padding:32px;align-items:center}
@@ -110,7 +114,10 @@
  .kbe-cart-controls{gap:12px}
  .kbe-cart-size{gap:6px}
  .kbe-cart-size select{max-width:66px}
- .kbe-cart-quantity button{width:32px}
+ .kbe-cart-quantity button{width:40px}
 }
-@media(hover:hover) and (pointer:fine){.kbe-cart-quantity button:hover,.kbe-cart-remove:hover{background:#f6f5f0}.kbe-cart-link:hover{color:#20231d}.kbe-cart .wa-order-btn:hover,.kbe-cart .pdp-check:hover,.kbe-checkout .msub:hover{background:#3c4035!important}}
+@media(hover:hover) and (pointer:fine){.kbe-cart-quantity button:hover,.kbe-cart-remove:hover{background:#f6f5f0}.kbe-cart-link:hover{color:#20231d}.kbe-cart .cart-actions .cart-continue-btn:hover{border-color:#20231d!important}.kbe-cart .cart-actions .cart-clear-btn:hover{color:#a12f25!important}.kbe-cart .wa-order-btn:hover,.kbe-cart .pdp-check:hover,.kbe-checkout .msub:hover{background:#3c4035!important}}
 @media(prefers-reduced-motion:reduce){.kbe-cart,.kbe-checkout{animation:none;transition:none}}
+.kbe-checkout .checkout-field-hint{margin:6px 0 0;font-size:13px;line-height:1.5;color:#62665b}
+.kbe-checkout .checkout-return-note{margin:8px 0 0;font-size:13px;line-height:1.5;color:#62665b;text-align:center}
+.kbe-checkout .checkout-return-note a{color:#20231d;text-decoration:underline;text-underline-offset:3px}

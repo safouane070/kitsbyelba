@@ -25,7 +25,7 @@ $__kbeFooterHideAlleTenues = !empty($footerHideAlleTenues);
     </div>
     <div class="foot-col"><h2>Shop</h2><?php if (!$__kbeFooterHideAlleTenues): ?><a href="shop.html">Alle tenues</a><?php endif; ?><a href="shirts">Shirts</a><a href="sets">Sets</a><a href="retro">Retro</a><a href="voorraad">Op voorraad</a></div>
     <div class="foot-col"><h2>Info</h2><a href="maattabel.php">Maattabel</a><a href="faq.php">Veelgestelde vragen</a><a href="wishlist.php">Wishlist</a></div>
-    <div class="foot-col"><h2>Contact</h2><a href="https://wa.me/31684446255" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="mailto:KitsByElbaa@outlook.com">E-mail</a><a href="https://www.snapchat.com/add/kitsbyelbaa" target="_blank" rel="noopener noreferrer">Snapchat</a><a href="https://www.tiktok.com/@kitsbyelba" target="_blank" rel="noopener noreferrer">TikTok</a></div>
+    <div class="foot-col"><h2>Contact</h2><a href="https://wa.me/31684446255" target="_blank" rel="noopener noreferrer">WhatsApp</a><a href="mailto:info@kitsbyelbaa.nl">E-mail</a><a href="https://www.snapchat.com/add/kitsbyelbaa" target="_blank" rel="noopener noreferrer">Snapchat</a><a href="https://www.tiktok.com/@kitsbyelba" target="_blank" rel="noopener noreferrer">TikTok</a></div>
   </div>
   <div class="foot-bottom">
     <span>&copy; 2026 KitsByElbaa</span>

@@ -503,6 +503,7 @@ function syncPdpAddButtons() {
   addBtn.disabled = totalOut;
   addBtn.textContent = totalOut ? 'Niet op voorraad' : pickedSize ? 'In winkelwagen' : 'Kies je maat';
   syncKitSummary();
+  syncQtyLimit();
   addBtn.style.background = '';
   if (stickyBtn) {
     stickyBtn.disabled = totalOut;
@@ -540,7 +541,7 @@ function renderVersionToggle(){
       + `<span class="versie-name">${o.label}</span>`
       + `<span class="versie-price">${eur(price)}</span>`
       + `</button>`;
-  }).join('');
+  }).join('') + '<p class="versie-help">Fan valt ruimer en draagt comfortabel. Player zit strakker, zoals de spelers hem dragen: neem vaak één maat groter.</p>';
 }
 function pickVersion(v){
   const nv = (v === 'player') ? 'player' : 'fan';
@@ -581,7 +582,7 @@ function syncKitSummary() {
   const el = document.getElementById('kitSelectionSummary');
   if (el) el.textContent = pickedSize
     ? (n.player ? n.player + ' #' + n.num + ' · ' : '') + 'Maat ' + pickedSize + ' · ' + (parseInt(P.in_voorraad,10) === 1 ? 'Levering 1–2 werkdagen' : 'Nabestelling 7–12 werkdagen')
-    : 'Kies je maat om verder te gaan.';
+    : '';
 }
 function getPdpSizes(p, version) {
   const stock = versionStockSizes(p, version);
@@ -766,6 +767,23 @@ function chgQty(d){
   qty = next;
   document.getElementById('qtyV').textContent = String(qty);
   syncSamePrintHint();
+  syncQtyLimit();
+}
+/** + uit zodra je de voorraad van deze maat bereikt, met uitleg i.p.v. een knop die stil niets doet. */
+function syncQtyLimit(){
+  const plus = document.getElementById('qtyPlus'), minus = document.getElementById('qtyMinus'), hint = document.getElementById('qtyMax');
+  if (!plus || !minus) return;
+  let remaining = 0;
+  if (P && pickedSize) {
+    const pr = getPendingPrintFields();
+    remaining = Math.max(0, maxQtyForProductSize(P, pickedSize) - pdpQtyUsedForVariant(P.id, pickedSize, pr.printing_option, pr.print_name, pr.print_number, pr.print_badges, pickedVersion));
+  }
+  plus.disabled = !pickedSize || qty >= remaining;
+  minus.disabled = qty <= 1;
+  if (hint) {
+    hint.hidden = !(pickedSize && remaining > 0 && qty >= remaining);
+    hint.textContent = 'Max. ' + remaining + ' op voorraad in maat ' + (pickedSize || '');
+  }
 }
 
 function pdpToast(msg, type){
@@ -897,7 +915,7 @@ function goToCart(){
     pdpToast('Je winkelwagen is leeg — voeg eerst een tenue toe.', 'error');
     return;
   }
-  window.location.href = 'index.html?checkout=1';
+  window.location.href = 'index.html?checkout=1&from=' + encodeURIComponent('product.php' + location.search);
 }
 
 function openPdpCart(){
@@ -1002,6 +1020,8 @@ function renderPdpCart(){
   if (navCount) { navCount.textContent = String(count); navCount.dataset.n = String(count); }
   totalEl.textContent = eur(amounts.subtotal);
   document.getElementById('pcartShipping').textContent = amounts.shipping === 0 ? 'Gratis' : eur(amounts.shipping);
+  const shipBar = document.getElementById('pdpShipProgress');
+  if (shipBar) shipBar.innerHTML = kbeShipProgressHtml(amounts, CONFIG);
   document.getElementById('pcartGrandTotal').textContent = eur(amounts.total);
   const discRow = document.getElementById('pcDiscount');
   const discAmt = document.getElementById('pcDiscountAmt');
@@ -1104,6 +1124,7 @@ function pdpChQ(idx,delta){
   const p = PRODUCTS.find(x => x.id === item.id) || P;
   const max = p ? Math.max(0, maxQtyForProductSize(p, item.size, item.version || 'fan') - kitCartQtyUsed(p, item.size, item.version || 'fan', pdpCart, item)) : Number(item.stock) || 0;
   let n = Number(item.qty || 1) + delta;
+  if (delta > 0 && n > max) { pdpToast('Meer is er niet op voorraad in maat ' + item.size, 'error'); return; }
   if (n > max) n = max;
   if (n <= 0) pdpCart.splice(idx, 1);
   else pdpCart[idx].qty = n;
@@ -1278,7 +1299,12 @@ function pdpBackHref(referrer, currentHref) {
 (function(){
   const back = document.getElementById('backLink');
   if (!back) return;
-  back.href = pdpBackHref(document.referrer, location.href);
+  const fromList = pdpBackHref(document.referrer, location.href);
+  let remembered = '';
+  try { remembered = sessionStorage.getItem('kbeBackHref') || ''; } catch (_) {}
+  if (fromList !== 'shop.html') { try { sessionStorage.setItem('kbeBackHref', fromList); } catch (_) {} }
+  // Via een ander shirt binnengekomen (referrer = product.php): terug naar de lijst waar je begon
+  back.href = fromList !== 'shop.html' ? fromList : (remembered && pdpBackHref(remembered, location.href) === remembered ? remembered : fromList);
 })();
 
 document.addEventListener('keydown', handleGalleryKeydown, true);

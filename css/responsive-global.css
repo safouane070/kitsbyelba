@@ -899,3 +899,10 @@ main,
 @media(max-width:1240px){
  .site-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--cream,#faf8f4)!important}
 }
+
+/* WhatsApp-knop: op telefoon weg tijdens naar beneden scrollen (js/nav-menu.js), zodat hij niet over kaartprijzen valt */
+@media (max-width:768px){
+  .wa-float{transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+  body.kbe-fab-away .wa-float{transform:translateY(140%);opacity:0;pointer-events:none}
+}
+@media (max-width:768px) and (prefers-reduced-motion:reduce){.wa-float{transition:none}}

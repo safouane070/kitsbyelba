@@ -95,3 +95,16 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initDialogs); else initDialogs();
 })();
+
+/* Mobiel: WhatsApp-knop schuift weg tijdens naar beneden scrollen (valt dan niet over prijzen/maten), terug bij omhoog. */
+(function () {
+  const fab = document.getElementById('waFloat');
+  if (!fab) return;
+  let lastY = scrollY;
+  addEventListener('scroll', () => {
+    const y = scrollY, dy = y - lastY;
+    if (Math.abs(dy) < 8) return;
+    document.body.classList.toggle('kbe-fab-away', dy > 0 && y > 240);
+    lastY = y;
+  }, {passive:true});
+})();

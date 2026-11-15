@@ -638,8 +638,15 @@ function updateModalRecap() {
   document.getElementById('mrecap').innerHTML = kbeCheckoutSummaryHtml(cart, CONFIG, appliedCoupon);
 }
 
+/** Afrekenen vanaf een productpagina: wie de checkout sluit zonder te bestellen, gaat terug naar dat shirt. */
+let kbeCheckoutReturn = '';
+function kbeRememberCheckoutReturn(qs) {
+  const from = qs.get('from') || '';
+  if (/^product\.php\?slug=[A-Za-z0-9%._-]+$/.test(from)) kbeCheckoutReturn = from;
+}
 function closeModal() {
   document.getElementById('mbg').classList.remove('on');
+  if (kbeCheckoutReturn && cart.length) location.href = kbeCheckoutReturn;
 }
 
 function renderUpsell() {
@@ -823,8 +830,6 @@ function renderCart() {
   foot.style.display = 'flex'; // kolom: bestelknop direct onder het totaal (zie .cfoot in responsive-global)
 
   const {subtotal:sub, discount, shipping:ship, total} = kbeCartTotals(cart, CONFIG, appliedCoupon);
-  const remaining = Math.max(0, CONFIG.freeShippingFrom - sub);
-  const progress = Math.min(100, (sub / CONFIG.freeShippingFrom) * 100);
   const cartCouponInput = document.getElementById('cartCouponInput');
   const cartCouponFeedback = document.getElementById('cartCouponFeedback');
   if (cartCouponInput) {
@@ -843,13 +848,7 @@ function renderCart() {
     }
   }
 
-  // Shipping progress bar
-  document.getElementById('ship-progress-wrap').innerHTML = sub < CONFIG.freeShippingFrom
-    ? `<div class="ship-progress">
-        <div class="sp-text">Nog <strong>${eur(remaining)}</strong> voor gratis verzending</div>
-        <div class="sp-bar"><div class="sp-fill" style="width:${progress}%"></div></div>
-       </div>`
-    : `<div class="ship-free-msg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:6px"><path d="M20 6L9 17l-5-5"></path></svg>Gratis verzending bereikt</div>`;
+  document.getElementById('ship-progress-wrap').innerHTML = kbeShipProgressHtml(kbeCartTotals(cart, CONFIG, appliedCoupon), CONFIG);
 
   // Cart items — thumbnail + title link to product page for quick return to that kit
   body.innerHTML = kbeCartLinesHtml(cart, PRODUCTS, {image:productImgSrc, quantity:'chQ', size:'setCartItemSize', remove:'rmItem'});

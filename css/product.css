@@ -473,3 +473,13 @@ a.pdp-line-name:hover{color:var(--accent)}
 .pdp-another-name:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .pdp-repeat-notice,.pdp-same-print-hint{font-size:14px;line-height:1.5;color:var(--ink);margin:12px 0}
 .pdp-repeat-notice[hidden],.pdp-same-print-hint[hidden]{display:none}
+
+/* Audit 2026-11-15: tikdoelen ≥44px, contrast uitverkochte maten ≥4.5:1, voorraadgrens uitgelegd */
+.info .sz.out,.info .sz.out .sz-stock{color:#666a61}
+.qty button{width:44px;height:44px;font-size:18px;color:var(--ink)}
+.qty button:disabled{color:#b8b9b2;cursor:not-allowed}
+.qty span{width:40px}
+.qty-max{margin:8px 0 0;font-size:13px;line-height:1.5;color:#55594f}
+.qty-max[hidden],.kit-selection-summary:empty{display:none}
+.sg-link{padding:12px 0;margin:-12px 0}
+.versie-help{flex-basis:100%;width:100%;margin:8px 0 0;font-size:13px;line-height:1.55;color:#55594f}

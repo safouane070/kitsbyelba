@@ -599,7 +599,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* Shop cards carry real player choices, independently focusable above the card link. */
 .kit-card-players{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
-.kit-player-link{display:inline-flex;align-items:center;min-height:36px;max-width:100%;padding:6px 9px;border:1px solid #d7d9d0;border-radius:6px;font-size:12px;font-weight:600;line-height:1.4;background:#fff;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.kit-player-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:6px 9px;border:1px solid #d7d9d0;border-radius:6px;font-size:12px;font-weight:600;line-height:1.4;background:#fff;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
 .kit-player-link:hover{background:#edf0e7;border-color:#666e5b}
 .kit-player-link:focus-visible,.kit-card-action:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .kit-card-sizes{font-size:12px;line-height:1.6;color:#55594f;margin:0 0 10px}
@@ -607,7 +607,7 @@ button,input,select,textarea{font-family:inherit}
 .page-shop .pfooter{gap:8px;flex-wrap:wrap;padding-top:12px}
 .page-shop .stock-pill.slow{color:#65501e;background:#f8f3e6}
 .page-shop .pbody{min-width:0}
-@media(max-width:560px){.kit-player-link{font-size:11px;padding:5px 7px;min-height:36px}.kit-card-action{font-size:12px;padding-left:0}.kit-card-sizes{font-size:11px}}
+@media(max-width:560px){.kit-player-link{font-size:12px;padding:5px 8px;min-height:44px}.kit-card-action{font-size:12px;padding-left:0}.kit-card-sizes{font-size:11px}}
 .kit-stock-guide{margin:0 0 20px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px;line-height:1.7;color:#50574a}
 .kit-stock-guide[hidden]{display:none}
 .page-shop .sh-count{display:block;color:#55594f}
