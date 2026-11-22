@@ -756,7 +756,7 @@ window.addEventListener('popstate', function () {
   if (cp && cp.classList.contains('on')) {
     document.getElementById('cbg').classList.remove('on');
     cp.classList.remove('on');
-    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
     __kbeCartHistory = Math.max(0, __kbeCartHistory - 1);
   }
 });

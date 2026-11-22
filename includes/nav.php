@@ -63,7 +63,7 @@ $__leagues = [
       </li>
 <?php endforeach; ?>
       <li><a href="voorraad" id="navType-voorraad"<?= $__active === 'voorraad' ? ' class="active"' : '' ?>>Voorraad</a></li>
-      <li><a href="wishlist.php"<?= $__active === 'wishlist' ? ' class="active"' : '' ?>>Wishlist</a></li>
+      <li class="nav-wish-li"><a href="wishlist.php"<?= $__active === 'wishlist' ? ' class="active"' : '' ?>>Wishlist</a></li>
       <?php /* Uit de nav gehaald op verzoek (balk te vol): Maattabel (maattabel.php) en FAQ (faq.php)
              staan als eigen pagina in de footer; Inloggen/registreren voorlopig
              verborgen (account.php blijft gewoon bestaan, alleen geen nav-ingang). Terugzetten =
@@ -75,6 +75,7 @@ $__leagues = [
 <?php if ($__showSearch): ?>
       <button type="button" class="nav-search" onclick="openNavSearch()" aria-label="Zoeken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg></button>
 <?php endif; ?>
+      <a class="nav-search nav-wish" href="wishlist.php" aria-label="Wishlist"<?= $__active === 'wishlist' ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"/></svg></a>
       <button type="button" class="nav-cart" onclick="<?= $__esc($__cartClick) ?>" aria-label="Winkelwagen" title="Winkelwagen — aantal artikelen">
         <span class="nav-cart-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="13" rx="2"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg></span><span class="nav-cart-label">Winkelwagen</span><span class="nav-cart-num" id="<?= $__esc($__cartNum) ?>" data-n="0" title="Aantal in winkelwagen">0</span>
       </button>

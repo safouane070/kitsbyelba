@@ -918,3 +918,11 @@ html{scrollbar-gutter:stable}
   .btn-primary:hover,.wa-order-btn:hover,.msub:hover,.banner-btn:hover,.d-add:hover,.wa-confirm-btn:hover,.pwish-btn:hover,
   .pcard:hover .pimg-wrap img,.catcard:hover .catcard-img,.reco-track .card:hover .cimg img,.social-card:hover .play::before{transform:none}
 }
+
+/* Wishlist: hartje naast zoeken/winkelwagen op desktop; op mobiel blijft hij in het menu (geen ruimte voor 4 iconen) */
+.nav-wish{display:none!important}
+@media (min-width:1241px){
+  .nav-wish{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+  .nav-wish[aria-current="page"]{color:#b91c1c}
+  #navLinks .nav-wish-li{display:none!important}
+}

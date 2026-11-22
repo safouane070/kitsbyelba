@@ -45,3 +45,13 @@ test('explicit catalog groups and bedrukking modes do not depend on a filename h
  assert.equal(run('kitStartingPrice(products[1],5)'),40);
  assert.equal(run('kitPrintFee({custom_print_price:0},5)'),0);
 });
+test('detectTeam haalt land of club uit de productnaam (filter op land/club)', () => {
+ const cases = {
+  'Portugal Thuistenue WK 2026 Ronaldo #7':'Portugal', 'Zuid-Korea Uittenue WK 2026 Son #7':'Zuid-Korea',
+  'AC Milan Special Zomertenue Rafa Leão #10':'AC Milan', 'FC Barcelona Special Zomershirt Lamine Yamal #10':'FC Barcelona',
+  'Real Madrid Thuistenue 17/18 Ronaldo #7':'Real Madrid', 'Brazilië Set Donkerblauw 26/27':'Brazilië',
+  'Corinthians Hemdset Beige':'Corinthians', 'Frankrijk WK 2002':'Frankrijk', 'Santos 11/12 Roze Neymar Jr #11':'Santos',
+  'Spanje Uittenue WK 2026':'Spanje', 'Curaçao Uittenue WK 26/27':'Curaçao',
+ };
+ for (const [name, team] of Object.entries(cases)) { context.p = {name}; assert.equal(run('detectTeam(p)'), team, name); }
+});

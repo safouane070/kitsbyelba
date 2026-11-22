@@ -187,6 +187,7 @@ $__e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
   </div>
   <div class="shop-toolbar">
     <button type="button" class="shop-mobile-filter-btn" onclick="toggleShopRefinePanel()">Filters</button>
+    <select class="fselect shop-sort" id="shopSort" aria-label="Sorteren" onchange="currentSortMode=this.value;renderGrid()"><option value="featured">Aanbevolen</option><option value="price_asc">Prijs laag–hoog</option><option value="price_desc">Prijs hoog–laag</option></select>
     <div class="shop-view-toggle" role="group" aria-label="Productweergave">
       <button type="button" class="shop-view-btn on" id="shopViewGridBtn" aria-label="Rasterweergave" onclick="setShopCardView('grid')">▦</button>
       <button type="button" class="shop-view-btn" id="shopViewListBtn" aria-label="Lijstweergave" onclick="setShopCardView('list')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
@@ -223,6 +224,7 @@ $__e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
     </button>
     <div class="shop-refine-panel" id="shopRefinePanel" role="region" aria-label="Meer filteropties">
       <div class="shop-refine">
+        <select class="fselect shop-refine-select" id="shopTeam" onchange="setTeamFromUi(this.value)" title="Land of club" hidden><option value="all">Land / club — alle</option></select>
         <select class="fselect shop-refine-select" id="shopSize" onchange="setSizeFromUi(this.value)" title="Maat filter">
           <option value="all">Maat — alle</option>
           <option value="XS">XS</option>
@@ -262,6 +264,10 @@ $__e = static fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
           <option value="goalkeeper">Type — keeper</option>
         </select>
       </div>
+    </div>
+    <div class="shop-filter-drawer-foot">
+      <button type="button" class="btn-sec" id="shopDrawerReset" onclick="resetShopFilters()" hidden>Wis filters</button>
+      <button type="button" class="btn-primary" id="shopDrawerApply" onclick="closeShopRefinePanel()">Toon tenues</button>
     </div>
   </div>
 
@@ -710,6 +716,7 @@ let currentLandingType = '';
 let currentWishlistOnly = false;
 let currentColorFilter = 'all';
 let currentSizeFilter = 'all';
+let currentTeamFilter = 'all';
 let currentSeason = null; // seizoen staat in de productnaam
 
 function detectProductColors(p) {
@@ -793,6 +800,7 @@ function updateLeaguePillCounts() {
   if (currentKitVariantFilter !== 'all') base = base.filter(p => detectKitVariant(p) === currentKitVariantFilter);
   if (currentColorFilter !== 'all') base = base.filter(p => detectProductColors(p).includes(currentColorFilter));
   if (currentSizeFilter !== 'all') base = base.filter(p => productHasSize(p, currentSizeFilter, currentVersionFilter));
+  if (currentTeamFilter !== 'all') base = base.filter(p => detectTeam(p) === currentTeamFilter);
   if (currentVoorraadFilter === 'in_stock') base = base.filter(productInVoorraad);
   else if (currentVoorraadFilter === 'out_of_stock') base = base.filter(p => !productInVoorraad(p));
   if (currentSearchTerm) {
@@ -817,6 +825,7 @@ function updateLeaguePillCounts() {
 
 function renderGrid(cat = currentFilterCat) {
   currentFilterCat = cat;
+  populateTeamOptions();
   let list = [...PRODUCTS];
 
   if (currentWishlistOnly) {
@@ -851,6 +860,10 @@ function renderGrid(cat = currentFilterCat) {
     list = list.filter(p => productHasSize(p, currentSizeFilter, currentVersionFilter));
   }
 
+  if (currentTeamFilter !== 'all') {
+    list = list.filter(p => detectTeam(p) === currentTeamFilter);
+  }
+
   // Apply voorraad filter
   if (currentVoorraadFilter === 'in_stock') {
     list = list.filter(productInVoorraad);
@@ -866,6 +879,8 @@ function renderGrid(cat = currentFilterCat) {
   if (currentSortMode === 'name_asc') list.sort((a,b) => a.name.localeCompare(b.name));
   const kitGroups = currentWishlistOnly ? list.map(p => [p]) : groupKitProducts(list);
   document.getElementById('shopCount').textContent = kitGroups.length + (kitGroups.length === 1 ? ' tenue' : ' tenues');
+  const applyBtn = document.getElementById('shopDrawerApply');
+  if (applyBtn) applyBtn.textContent = 'Toon ' + kitGroups.length + (kitGroups.length === 1 ? ' tenue' : ' tenues');
   const titleEl = document.getElementById('shopTitle');
   if (titleEl) {
     const typeLabels = {all:'Alle tenues',shirts:'Shirts',sets:'Sets',hemdsetjes:'Hemdsetjes',retro:'Retro',kids:'Kids'};
@@ -971,7 +986,7 @@ function toggleShopRefinePanel() {
   if (wrap) wrap.classList.toggle('on', next);
   if (bg) bg.classList.toggle('on', next);
   if (window.matchMedia('(max-width: 960px)').matches) {
-    document.body.style.overflow = next ? 'hidden' : '';
+    document.documentElement.style.overflow = next ? 'hidden' : '';
   }
 }
 
@@ -984,7 +999,7 @@ function closeShopRefinePanel() {
   if (btn) btn.setAttribute('aria-expanded', 'false');
   if (wrap) wrap.classList.remove('on');
   if (bg) bg.classList.remove('on');
-  document.body.style.overflow = '';
+  document.documentElement.style.overflow = '';
 }
 
 window.addEventListener('keydown', (event) => {
@@ -1003,6 +1018,9 @@ function updateShopRefineUI() {
   if (currentVoorraadFilter !== 'all') n++;
   if (currentColorFilter !== 'all') n++;
   if (currentSizeFilter !== 'all') n++;
+  if (currentTeamFilter !== 'all') n++;
+  const drawerReset = document.getElementById('shopDrawerReset');
+  if (drawerReset) drawerReset.hidden = n === 0;
   if (n > 0) {
     badge.hidden = false;
     badge.textContent = String(n);
@@ -1023,6 +1041,32 @@ function setColorFromUi(v) {
 function setSizeFromUi(v) {
   currentSizeFilter = v || 'all';
   renderGrid();
+}
+
+function setTeamFromUi(v) {
+  currentTeamFilter = v || 'all';
+  renderGrid();
+}
+
+/** Land/club-keuzes uit de producten van deze pagina; bij minder dan 2 verdwijnt de lijst (zoals de andere filters). */
+function populateTeamOptions() {
+  const sel = document.getElementById('shopTeam');
+  if (!sel) return;
+  let scope = PRODUCTS;
+  if (currentWishlistOnly) scope = [];
+  if (currentTypeFilter !== 'all') scope = scope.filter(p => detectProductType(p) === currentTypeFilter);
+  if (currentVoorraadFilter === 'in_stock') scope = scope.filter(productInVoorraad);
+  const counts = {};
+  groupKitProducts(scope).forEach(g => { const t = detectTeam(g[0]); if (t) counts[t] = (counts[t] || 0) + 1; });
+  const teams = Object.keys(counts).sort((a, b) => a.localeCompare(b, 'nl'));
+  const key = teams.map(t => t + counts[t]).join('|');
+  if (sel.dataset.key !== key) {
+    sel.dataset.key = key;
+    sel.innerHTML = '<option value="all">Land / club — alle</option>' + teams.map(t => `<option value="${esc(t)}">${esc(t)} (${counts[t]})</option>`).join('');
+  }
+  if (currentTeamFilter !== 'all' && !counts[currentTeamFilter]) currentTeamFilter = 'all';
+  sel.value = currentTeamFilter;
+  sel.hidden = teams.length < 2;
 }
 
 
@@ -1208,6 +1252,7 @@ function resetShopFilters() {
   currentKitVariantFilter = 'all';
   currentColorFilter = 'all';
   currentSizeFilter = 'all';
+  currentTeamFilter = 'all';
   const searchInput = document.getElementById('shopSearch');
   if (searchInput) searchInput.value = '';
   const sortInput = document.getElementById('shopSort');
@@ -1427,7 +1472,7 @@ window.addEventListener('popstate', function () {
   if (cp && cp.classList.contains('on')) {
     document.getElementById('cbg').classList.remove('on');
     cp.classList.remove('on');
-    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
     __kbeCartHistory = Math.max(0, __kbeCartHistory - 1);
   }
 });

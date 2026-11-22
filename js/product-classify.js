@@ -71,6 +71,14 @@ function splitPlayerName(name) {
   return { kit: w.slice(0, i + 1).join(' '), player: w.slice(i + 1).join(' '), num: m[2] };
 }
 
+/** Land of club = de woorden vóór het eerste tenue-woord ("Portugal Thuistenue…" -> "Portugal", "AC Milan Special…" -> "AC Milan"). */
+const TEAM_STOP = /^(thuistenue|uittenue|derdetenue|keepertenue|zomertenue|zomershirt|special|set|hemdset|kit|wk|\d{4}|\d{2}\/\d{2})$/i;
+function detectTeam(p) {
+  const w = splitPlayerName(p.name).kit.normalize('NFC').split(/\s+/).filter(Boolean);
+  const i = w.findIndex(x => TEAM_STOP.test(x));
+  return w.slice(0, i > 0 ? i : 1).join(' ');
+}
+
 function kitFamilyKey(p) {
   const n = splitPlayerName(p.name);
   const groupName = String(p.kit_group || n.kit).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
