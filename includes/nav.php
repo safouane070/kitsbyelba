@@ -51,7 +51,7 @@ $__leagues = [
   <div class="nav-top">
     <input type="checkbox" id="kbeNavToggle" class="kbe-nav-toggle-input" autocomplete="off" tabindex="-1" aria-hidden="true">
     <a class="logo" href="<?= $__esc($__logoHref) ?>">
-      <picture><source srcset="images/logo-nav.webp" type="image/webp"><img class="logo-img" src="images/logo-nav.png" alt="KitsByElbaa logo" width="183" height="160" loading="eager" decoding="async" fetchpriority="high"></picture>
+      <picture><source srcset="images/logo-nav.webp" type="image/webp"><img class="logo-img" src="images/logo-nav.png" alt="KitsByElbaa logo" width="183" height="160" decoding="async"></picture>
       <span class="logo-text">KitsByElbaa</span>
     </a>
     <ul class="nav-links" id="navLinks">

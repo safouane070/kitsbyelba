@@ -212,7 +212,7 @@ nav{
 .nav-search-modal{
   position:fixed;left:50%;top:18vh;transform:translate(-50%,-8px);
   width:min(92vw,560px);background:#f8f7f3;border:1px solid var(--line);border-radius:12px;
-  box-shadow:0 18px 50px rgba(0,0,0,.2);padding:16px;opacity:0;pointer-events:none;transition:.2s;z-index:var(--z-modal);
+  box-shadow:0 18px 50px rgba(0,0,0,.2);padding:16px;opacity:0;pointer-events:none;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out);z-index:var(--z-modal);
 }
 .nav-search-modal.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 .nav-search-modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}

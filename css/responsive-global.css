@@ -123,7 +123,9 @@ main,
 /* Indrukfeedback: knop reageert direct op de tik/klik (wint van de hover-lift) */
 .btn-primary:active, .btn-sec:active, .hero-btn:active, .cta:active, .banner-btn:active,
 .wa-order-btn:active, .msub:active, .wa-confirm-btn:active, .nav-search-wa:active,
-.d-add:active:not(:disabled), .sz:active:not(:disabled), .versie-btn:active, .ftab:active, .fpill:active {
+.d-add:active:not(:disabled), .sz:active:not(:disabled), .versie-btn:active, .ftab:active, .fpill:active,
+.pdp-check:active, .cart-continue-btn:active, .kbe-cart-quantity button:active:not(:disabled), .qty button:active:not(:disabled),
+.nav-search:active, .nav-cart:active, .kit-player-choice:active, .kit-player-link:active, .shop-mobile-filter-btn:active, .sticky button:active {
   transform: scale(.97) !important;
   transition-duration: .1s !important;
 }
@@ -906,3 +908,13 @@ main,
   body.kbe-fab-away .wa-float{transform:translateY(140%);opacity:0;pointer-events:none}
 }
 @media (max-width:768px) and (prefers-reduced-motion:reduce){.wa-float{transition:none}}
+
+/* Geen sprong opzij als een lade/menu de scrollbalk weghaalt (scroll-lock staat op <html>) */
+html{scrollbar-gutter:stable}
+
+/* Touch: hover-"optil" blijft na een tik hangen; daar alleen de druk-feedback (:active) */
+@media (hover:none){
+  .pcard:hover,.hcard:hover,.catcard:hover,.social-card:hover,.upsell-card:hover,.wa-float:hover,
+  .btn-primary:hover,.wa-order-btn:hover,.msub:hover,.banner-btn:hover,.d-add:hover,.wa-confirm-btn:hover,.pwish-btn:hover,
+  .pcard:hover .pimg-wrap img,.catcard:hover .catcard-img,.reco-track .card:hover .cimg img,.social-card:hover .play::before{transform:none}
+}

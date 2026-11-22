@@ -548,7 +548,7 @@ function openCart() {
   const alreadyOpen = cp.classList.contains('on');
   document.getElementById('cbg').classList.add('on');
   cp.classList.add('on');
-  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
   if (!alreadyOpen) {
     try {
       history.pushState({ kbeCart: 1 }, '');
@@ -563,7 +563,7 @@ function closeCart() {
   if (!cp.classList.contains('on')) return;
   document.getElementById('cbg').classList.remove('on');
   cp.classList.remove('on');
-  document.body.style.overflow = '';
+  document.documentElement.style.overflow = '';
   if (__kbeCartHistory > 0) {
     __kbeCartHistory--;
     try {

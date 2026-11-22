@@ -344,7 +344,7 @@ a.pdp-line-name:hover{color:var(--accent)}
   .info h1{font-size:32px}
   .reco-track .card{width:min(268px,calc(100cqw - 24px));max-width:min(268px,calc(100vw - 108px))}
   /* Pas zichtbaar als de echte knop omhoog uit beeld is (js: initStickyBuyBar) — nooit twee knoppen tegelijk */
-  .sticky{display:flex;transform:translateY(100%);visibility:hidden;transition:transform .18s ease-in,visibility 0s .18s}
+  .sticky{display:flex;transform:translateY(100%);visibility:hidden;transition:transform .16s var(--ease-out),visibility 0s .16s}
   .sticky.on{transform:none;visibility:visible;transition:transform .26s var(--ease-out),visibility 0s}
   .wrap{padding:14px 14px 80px}
   .pdp-cart{width:100%}

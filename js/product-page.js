@@ -687,7 +687,7 @@ function openLightbox(){
   const lb = document.getElementById('lightbox');
   if (lb.classList.contains('on')) return;
   lightboxReturnFocus = document.activeElement;
-  lightboxPreviousOverflow = document.body.style.overflow;
+  lightboxPreviousOverflow = document.documentElement.style.overflow;
   lb.classList.add('on');
   lb.setAttribute('aria-hidden', 'false');
   for (let branch = lb; branch.parentElement; branch = branch.parentElement) {
@@ -699,7 +699,7 @@ function openLightbox(){
     if (branch.parentElement === document.body) break;
   }
   renderGallery();
-  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
   lb.querySelector('.close').focus();
 }
 function closeLightbox(){
@@ -711,7 +711,7 @@ function closeLightbox(){
     el.inert = false;
     delete el.dataset.lightboxInert;
   });
-  document.body.style.overflow = lightboxPreviousOverflow;
+  document.documentElement.style.overflow = lightboxPreviousOverflow;
   if (lightboxReturnFocus?.isConnected) lightboxReturnFocus.focus();
 }
 function handleGalleryKeydown(e){
@@ -923,7 +923,7 @@ function openPdpCart(){
   const alreadyOpen = pc.classList.contains('on');
   document.getElementById('pcbg').classList.add('on');
   pc.classList.add('on');
-  document.body.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';
   if (!alreadyOpen) {
     try {
       history.pushState({ kbePdpCart: 1 }, '');
@@ -936,7 +936,7 @@ window.addEventListener('popstate', function () {
   if (pc && pc.classList.contains('on')) {
     document.getElementById('pcbg').classList.remove('on');
     pc.classList.remove('on');
-    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
     __kbePdpCartHistory = Math.max(0, __kbePdpCartHistory - 1);
   }
 });
@@ -945,7 +945,7 @@ function closePdpCart(){
   if (!pc.classList.contains('on')) return;
   document.getElementById('pcbg').classList.remove('on');
   pc.classList.remove('on');
-  document.body.style.overflow = '';
+  document.documentElement.style.overflow = '';
   if (__kbePdpCartHistory > 0) {
     __kbePdpCartHistory--;
     try { history.back(); } catch (_) {}
