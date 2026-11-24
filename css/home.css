@@ -78,7 +78,8 @@
   .hero-kit[data-slot="2"],.hero-kit[data-slot="4"]{animation-delay:150ms}
   .hero-copy{animation:heroRise .5s var(--ease-out) both}
 }
-@keyframes kitIn{from{opacity:0;transform:translateY(28px)}}
+/* Alleen schuiven, geen fade: het middelste shirt is het LCP-beeld (preload) en moet meteen zichtbaar zijn */
+@keyframes kitIn{from{transform:translateY(28px)}}
 @keyframes heroRise{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.hero-kit{transition:none}}
 /* Muis erop: het shirt licht een stukje op (de waaier pauzeert dan, zie home-hero.js) */
@@ -172,7 +173,7 @@
   overflow:hidden;cursor:pointer;transition:transform .28s var(--ease-out),box-shadow .28s var(--ease-out),border-color .28s;box-shadow:var(--shadow-sm);
 }
 @media (hover:hover) and (pointer:fine){
-  .hcard:hover{transform:translateY(-6px);box-shadow:var(--shadow-lg);border-color:var(--line2)}
+  .hcard:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--line2)}
 }
 .hcard:active{transform:scale(.98);transition-duration:.12s}
 .hcard-img{
@@ -249,8 +250,6 @@
 .sz.on .sz-stock{color:rgba(255,255,255,.65)}
 .sz-stock{font-size:11px;color:var(--ink4);font-weight:500;text-decoration:none}
 
-.step-i{width:36px;height:36px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;color:var(--ink2)}
-.step-i svg{width:17px;height:17px}
 
 /* ── CATEGORY CARDS ── */
 .cats{
@@ -544,7 +543,7 @@ a.catcard,a.catcard:visited{color:inherit;text-decoration:none;-webkit-tap-highl
 .social-sub{margin:0 auto;max-width:50ch;color:var(--ink3);font-size:15px;line-height:1.65;text-wrap:pretty}
 .social-reel{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
 .social-card{position:relative;flex:0 0 auto;width:clamp(178px,20vw,212px);aspect-ratio:9/16;border-radius:20px;overflow:hidden;background:#1f2320;border:1px solid rgba(255,255,255,.55);box-shadow:0 16px 36px -10px rgba(28,26,23,.30),0 4px 12px rgba(28,26,23,.10);transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out)}
-.social-card:hover{transform:translateY(-4px);box-shadow:0 24px 48px -12px rgba(28,26,23,.32),0 8px 18px rgba(28,26,23,.12)}
+.social-card:hover{transform:translateY(-3px);box-shadow:0 24px 48px -12px rgba(28,26,23,.32),0 8px 18px rgba(28,26,23,.12)}
 .social-card>img,.social-card>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .social-card{cursor:pointer;padding:0;font:inherit;text-align:left}
 .social-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}

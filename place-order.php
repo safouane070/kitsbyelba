@@ -177,7 +177,8 @@ foreach ($data["items"] as &$item) {
     if (isset($item['print_number']) && mb_strlen((string)$item['print_number']) > 4)  $item['print_number'] = mb_substr($item['print_number'],  0, 4);
     if (isset($item['print_badges']) && mb_strlen((string)$item['print_badges']) > 80) $item['print_badges'] = mb_substr($item['print_badges'],  0, 80);
     if (isset($item['print_name'])) {
-        $item['print_name'] = trim((string)preg_replace('/[^\p{L}\p{N}\s.\'-]/u', '', (string)$item['print_name']));
+        // Rugnamen worden in hoofdletters gedrukt: de bestelling toont wat er op het shirt komt
+        $item['print_name'] = mb_strtoupper(trim((string)preg_replace('/[^\p{L}\p{N}\s.\'-]/u', '', (string)$item['print_name'])), 'UTF-8');
     }
     if (isset($item['print_number'])) {
         $item['print_number'] = trim((string)preg_replace('/[^0-9]/', '', (string)$item['print_number']));

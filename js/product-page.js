@@ -248,7 +248,7 @@ function updatePdpPrice(){
 }
 function getPendingPrintFields(){
   const fixed = P && ['fixed','none'].includes(kitPrintMode(P));
-  const pn = fixed ? '' : (document.getElementById('printName').value || '').trim().slice(0,15);
+  const pn = fixed ? '' : (document.getElementById('printName').value || '').trim().slice(0,15).toUpperCase();
   const num = fixed ? '' : (document.getElementById('printNumber').value || '').trim().replace(/\D/g,'').slice(0,2);
   const badges = (document.getElementById('printBadges').value || '').trim();
   const custom = !!(pn || num || badges);
@@ -807,7 +807,7 @@ function addToCart(){
   if(!pickedSize){ pdpToast('Kies eerst een maat.', 'error'); return; }
   const nameEl = document.getElementById('printName');
   const numEl = document.getElementById('printNumber');
-  let pn = (nameEl.value || '').trim().slice(0,15);
+  let pn = (nameEl.value || '').trim().slice(0,15).toUpperCase();
   const numRaw = (numEl.value || '').trim();
   let num = numRaw.replace(/\D/g,'').slice(0,4);
   if(numRaw && (!/^[0-9]{1,2}$/.test(numRaw) || Number(numRaw) < 1)){ pdpToast('Kies een nummer van 1 tot en met 99.', 'error'); return; }
@@ -908,15 +908,28 @@ document.getElementById('printNumber').addEventListener('input', function(){
 document.getElementById('printBadges').addEventListener('change', updatePdpPrice);
 
 function goToCart(){
-  // Cart lives in shared storage (kbe_cart_main); the full checkout modal only
-  // exists on index/shop. Land the shopper straight in that checkout instead of
-  // dropping them on the homepage behind a tiny cart drawer.
+  // Afrekenen gebeurt hier, in hetzelfde bestelvenster als op index/shop (includes/checkout.php + js/checkout.js)
   if (!Array.isArray(pdpCart) || !pdpCart.length) {
     pdpToast('Je winkelwagen is leeg — voeg eerst een tenue toe.', 'error');
     return;
   }
-  window.location.href = 'index.html?checkout=1&from=' + encodeURIComponent('product.php' + location.search);
+  openModal();
 }
+
+// Koppeling voor js/checkout.js: op de productpagina is de winkelwagen `pdpCart` + `pdpCoupon`.
+window.kbeCheckoutHost = {
+  lines: () => pdpCart,
+  coupon: () => pdpCoupon,
+  beforeOpen: () => closePdpCart(),
+  clear() {
+    pdpCart = [];
+    pdpCoupon = null;
+    persistCouponState();
+    try { localStorage.setItem(CART_STORAGE_KEY, '[]'); } catch (_) {}
+    renderPdpCart();
+  },
+  toast: msg => pdpToast(String(msg).replace(/^\s*(⚠️|❌|✗)\s*/, ''), 'error')
+};
 
 function openPdpCart(){
   const pc = document.getElementById('pcart');

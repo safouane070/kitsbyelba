@@ -66,6 +66,7 @@ a{text-decoration:none;color:inherit}
 .sz.on .sz-stock{color:rgba(250,248,243,.72)}
 .sz.out .sz-stock{color:var(--ink4);text-decoration:none}
 .inp{width:100%;padding:11px;border:1px solid #ddd;background:#fff}
+#printName{text-transform:uppercase} /* rugnaam wordt in hoofdletters gedrukt */
 .qtyrow{display:flex;gap:10px;align-items:center;margin-top:12px}
 .pdp-wish-btn{
   width:44px;height:44px;border-radius:50%;border:1px solid rgba(28,26,23,.14);
@@ -296,9 +297,6 @@ a.pdp-line-name:hover{color:var(--accent)}
 .pdp-check{width:100%;border:none;background:#25D366;color:var(--ink);padding:12px;font-size:14px;letter-spacing:.08em;font-weight:700;cursor:pointer;text-transform:uppercase}
 .pdp-note{text-align:center;font-size:12px;margin-top:8px;font-weight:700;color:var(--ink)}
 /* ── BACK TO TOP ── */
-/* ── PAGE LOAD FADE ── */
-.wrap{animation:pageFadeIn .45s ease both}
-@keyframes pageFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* ── GALLERY CROSSFADE ── */
 .main-img{transition:opacity .22s ease}
 .main-img.switching{opacity:0}

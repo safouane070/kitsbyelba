@@ -141,6 +141,7 @@ if ($seoImage !== '') {
 <?php require_once __DIR__ . '/includes/asset.php'; ?><link rel="stylesheet" href="<?= kits_asset('css/fonts.css') ?>">
 <?php require_once __DIR__ . '/includes/asset.php'; ?>
 <link rel="stylesheet" href="<?= kits_asset('css/product.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/checkout-confirm.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/responsive-global.css') ?>">
@@ -222,7 +223,7 @@ if ($seoImage !== '') {
       <p id="anotherShirtNotice" class="pdp-repeat-notice" hidden role="status"></p>
       <p id="pPrintCost" class="pdp-print-cost"></p>
       <label class="lbl" for="printName">Naam op de rug (max. 15 tekens)</label>
-      <input class="inp" id="printName" placeholder="bijv. Palmer" maxlength="15" autocomplete="off">
+      <input class="inp" id="printName" placeholder="bijv. PALMER" maxlength="15" autocomplete="off">
       <label class="lbl" for="printNumber">Nummer (1–99)</label>
       <input class="inp" id="printNumber" placeholder="bijv. 10" maxlength="2" inputmode="numeric" pattern="[0-9]*" autocomplete="off">
       </div>
@@ -312,6 +313,8 @@ if ($seoImage !== '') {
 </main>
 <?php include __DIR__ . '/includes/footer.php'; // shared 4-column footer, identical to the rest of the site ?>
 
+<?php include __DIR__ . '/includes/checkout.php'; ?>
+
 <script>
 let CONFIG = {
   whatsapp:'<?= htmlspecialchars($pdpWaDigits, ENT_QUOTES, 'UTF-8') ?>',
@@ -322,6 +325,7 @@ let CONFIG = {
 };
 </script>
 <script src="<?= kits_asset('js/product-page.js') ?>"></script>
+<script src="<?= kits_asset('js/checkout.js') ?>"></script>
 <script src="<?= kits_asset('js/nav-search.js') ?>"></script>
 </body>
 </html>

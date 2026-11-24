@@ -372,6 +372,7 @@ function _doRenderGrid(cat) {
       </div>
     </div>`;
   }).join('');
+  settleGridEntrance();
   updateShopVoorraadLede();
   updateShopRefineUI();
   syncShopCategoryTabsFromState();
@@ -776,8 +777,3 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') goGallery(-1);
   if (e.key === 'ArrowRight') goGallery(1);
 });
-
-// ── Adres: lichte client-check (server doet de echte validatie) ──
-const fCountryEl = document.getElementById('fCountry');
-if (fCountryEl) fCountryEl.addEventListener('change', syncCheckoutPlaceholders);
-syncCheckoutPlaceholders();

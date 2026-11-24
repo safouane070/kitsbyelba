@@ -1,0 +1,137 @@
+/* Bevestigingsscherm na bestellen (#cscreen, markup in includes/checkout.php).
+   Verhuisd uit pages-shared.css (+ .step-i uit home.css) zodat ook de productpagina het kan tonen.
+   Laadt direct na pages-shared.css op index/shop, en na product.css op de productpagina. */
+/* ── CONFIRM SCREEN ── */
+.cscreen{
+  position:fixed;inset:0;background:var(--cream);z-index:var(--z-checkout);
+  display:none;flex-direction:column;overflow-y:auto;
+}
+
+.cscreen.on{display:flex}
+
+@keyframes cpop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+
+@keyframes cup{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* confirm nav */
+.cscreen-nav{
+  flex-shrink:0;padding:0 32px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:#fff;border-bottom:1px solid var(--line);
+}
+
+.cscreen-logo{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--ink)}
+
+.cscreen-back{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);cursor:pointer;border:1px solid var(--line);background:#fff;padding:8px 18px;font-family:var(--font-body);transition:background-color .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s,opacity .18s}
+
+.cscreen-back:hover{border-color:var(--ink);color:var(--ink)}
+
+/* confirm body */
+.cscreen-body{
+  flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;max-width:1000px;
+  width:100%;margin:0 auto;padding:48px 32px;gap:40px;align-items:start;
+}
+
+/* left column */
+.cscreen-left{animation:cup .45s .05s both}
+
+.ccheck{
+  width:68px;height:68px;background:var(--accent);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+  margin-bottom:24px;animation:cpop .5s cubic-bezier(.22,1,.36,1) both;
+}
+
+.ctitle{
+  font-family:var(--font-display);font-size:clamp(32px,4.5vw,52px);
+  font-weight:700;color:var(--ink);line-height:1.1;margin-bottom:12px;
+}
+
+.ctitle em{font-style:italic;color:var(--accent)}
+
+.csub{font-size:14px;color:var(--ink3);line-height:1.75;margin-bottom:28px;max-width:400px}
+
+.csub.err{color:var(--red)}
+
+/* steps timeline */
+.steps{display:flex;flex-direction:column;gap:0;margin-bottom:32px}
+
+.step{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+
+.step:last-child{border-bottom:none}
+
+.step-text{display:flex;flex-direction:column;gap:2px;padding-top:4px}
+
+.step-l{font-size:13px;font-weight:600;color:var(--ink)}
+
+.step-d{font-size:12px;color:var(--ink3)}
+
+.wa-confirm-btn{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--wa);color:var(--ink);border:none;padding:14px 28px;
+  border-radius:100px;font-family:var(--font-body);font-size:12px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;cursor:pointer;text-decoration:none;
+  transition:background-color .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s,opacity .2s;margin-right:12px;
+}
+
+.wa-confirm-btn:hover{background:#1ebe5a;transform:translateY(-2px);box-shadow:0 8px 28px rgba(37,211,102,.3)}
+
+.wa-confirm-btn svg{width:18px;height:18px;fill:currentColor}
+
+/* Secondary: customer confirms they actually sent the WhatsApp message. */
+.wa-sent-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  background:transparent;color:var(--ink);border:1.5px solid var(--line);
+  padding:13px 24px;border-radius:100px;font-family:var(--font-body);
+  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  cursor:pointer;transition:background-color .18s,border-color .18s,color .18s,transform .18s,box-shadow .18s,opacity .18s;margin-top:12px;
+}
+.wa-sent-btn:hover{border-color:var(--ink);background:var(--ink);color:#fff}
+.wa-sent-btn:disabled{opacity:.55;cursor:default;background:transparent;color:var(--ink3);border-color:var(--line)}
+.wa-sent-done{margin-top:12px;font-size:13px;font-weight:600;color:var(--accent);line-height:1.6;max-width:400px}
+
+/* right column — order card */
+.cscreen-right{animation:cup .45s .12s both}
+
+.ccard{
+  background:var(--white);border:1px solid var(--line);
+  padding:0;position:sticky;top:80px;
+}
+
+.ccard-head{
+  padding:20px 24px;border-bottom:1px solid var(--line);background:var(--ink);
+}
+
+.cord-lbl{font-size:9px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:rgba(250,248,244,.5);margin-bottom:4px}
+
+.cord-id{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--cream);letter-spacing:.04em}
+
+.ccard-body{padding:20px 24px}
+
+.cord-item{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);padding:10px 0;border-bottom:1px solid var(--cream3)}
+
+.cord-item-name{flex:1;padding-right:12px;line-height:1.4}
+
+.cord-item-name small{display:block;font-size:11px;color:var(--ink4);margin-top:2px}
+
+.cord-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--ink3);padding:8px 0}
+
+.cord-total{
+  display:flex;justify-content:space-between;
+  font-family:var(--font-display);font-size:18px;font-weight:700;
+  color:var(--ink);padding:16px 24px;background:var(--cream2);
+  border-top:2px solid var(--line);margin:0;
+}
+.step-i{width:36px;height:36px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;color:var(--ink2)}
+.step-i svg{width:17px;height:17px}
+@media(max-width:960px){
+  .steps{flex-wrap:wrap}
+}
+@media(max-width:720px){
+  .cscreen-body{grid-template-columns:1fr;padding:24px 20px;gap:24px}
+  .cscreen-right{order:-1}
+  .ccard{position:static}
+  .cscreen-nav{padding:0 20px}
+}
+@media(max-width:480px){
+  .cscreen-body{padding:20px 16px}
+}

@@ -523,7 +523,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* ── WHATSAPP FLOAT ── */
 .wa-float{position:fixed;bottom:28px;right:28px;width:56px;height:56px;background:var(--wa);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(37,211,102,.45);z-index:var(--z-float);transition:transform .2s,box-shadow .2s;text-decoration:none;cursor:pointer}
-.wa-float:hover{transform:scale(1.12);box-shadow:0 6px 32px rgba(37,211,102,.55)}
+.wa-float:hover{transform:scale(1.06);box-shadow:0 6px 32px rgba(37,211,102,.55)}
 .wa-float svg{width:28px;height:28px;fill:#fff}
 
 /* ── HAMBURGER ── */

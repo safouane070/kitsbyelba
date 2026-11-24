@@ -108,10 +108,10 @@ function shopInlineScript() {
   return src;
 }
 
-const SHOP = ['js/product-classify.js', 'js/cart-shared.js', 'js/shop-core.js'];
+const SHOP = ['js/product-classify.js', 'js/cart-shared.js', 'js/shop-core.js', 'js/checkout.js'];
 // shop.html-context: shop-core + het inline pagina-script (declareert CONFIG, filterstate, renderGrid …)
 const shopPage = (opts = {}) => load(SHOP, { ...opts, inline: [['shop.html#inline', shopInlineScript()]] });
-const gridEl = () => ({ innerHTML: '', classList: { add() {}, remove() {}, toggle() {} } });
+const gridEl = () => ({ innerHTML: '', dataset: {}, classList: { add() {}, remove() {}, toggle() {} } });
 const cards = (el) => (el.innerHTML.match(/class="pcard /g) || []).length;
 
 test('different personalizations share the same physical shirt stock', () => {
