@@ -72,14 +72,18 @@
 .hero-kit[data-slot="4"]{--x:30cqw; --s:.82;--z:3}
 .hero-kit[data-slot="0"],.hero-kit[data-slot="1"],.hero-kit[data-slot="out"]{--x:-40cqw;--s:.6;--z:1;--o:0}
 .hero-kit[data-slot="5"],.hero-kit[data-slot="6"],.hero-kit[data-slot="in"]{--x:40cqw;--s:.6;--z:1;--o:0}
-/* Binnenkomst bij laden: eerst het midden, dan de buren */
+/* Binnenkomst bij laden als een podium: 1 (midden) komt omhoog, dan 2 (links), dan 3 (rechts).
+   Daarna neemt de waaier het over (home-hero.js start pas na 1,2s). */
 @media (prefers-reduced-motion:no-preference){
-  .hero-kit{animation:kitIn .5s var(--ease-out) both;animation-delay:60ms}
-  .hero-kit[data-slot="2"],.hero-kit[data-slot="4"]{animation-delay:150ms}
+  .hero-kit{animation:kitIn .55s var(--ease-out) both}
+  .hero-kit[data-slot="2"]{animation-name:kitInFade;animation-delay:240ms}
+  .hero-kit[data-slot="4"]{animation-name:kitInFade;animation-delay:480ms}
   .hero-copy{animation:heroRise .5s var(--ease-out) both}
 }
-/* Alleen schuiven, geen fade: het middelste shirt is het LCP-beeld (preload) en moet meteen zichtbaar zijn */
-@keyframes kitIn{from{transform:translateY(28px)}}
+/* Midden: alleen schuiven, geen fade — het is het LCP-beeld (preload) en moet meteen zichtbaar zijn.
+   Buren: wachten onzichtbaar en komen dan echt binnen. */
+@keyframes kitIn{from{transform:translateY(40px)}}
+@keyframes kitInFade{from{opacity:0;transform:translateY(40px)}}
 @keyframes heroRise{from{opacity:0;transform:translateY(12px)}}
 @media (prefers-reduced-motion:reduce){.hero-kit{transition:none}}
 /* Muis erop: het shirt licht een stukje op (de waaier pauzeert dan, zie home-hero.js) */
