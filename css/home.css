@@ -64,7 +64,7 @@
   will-change:translate,scale;
   --ease-slide:cubic-bezier(.76,0,.24,1);
   /* fade even lang als het schuiven: anders staat een binnenkomend shirt al vol in beeld terwijl het nog tegen de rand hangt */
-  transition:translate .9s var(--ease-slide),scale .9s var(--ease-slide),opacity .9s var(--ease-slide);
+  transition:translate .6s var(--ease-slide),scale .6s var(--ease-slide),opacity .6s var(--ease-slide);
 }
 .hero-kit.no-t{transition:none}
 .hero-kit[data-slot="3"]{--s:1.1; --z:9}
@@ -74,7 +74,7 @@
 .hero-kit[data-slot="5"],.hero-kit[data-slot="6"],.hero-kit[data-slot="in"]{--x:40cqw;--s:.6;--z:1;--o:0}
 /* Binnenkomst bij laden: eerst het midden, dan de buren */
 @media (prefers-reduced-motion:no-preference){
-  .hero-kit{animation:kitIn .7s var(--ease-out) both;animation-delay:80ms}
+  .hero-kit{animation:kitIn .5s var(--ease-out) both;animation-delay:60ms}
   .hero-kit[data-slot="2"],.hero-kit[data-slot="4"]{animation-delay:150ms}
   .hero-copy{animation:heroRise .5s var(--ease-out) both}
 }
@@ -622,3 +622,5 @@ a.catcard,a.catcard:visited{color:inherit;text-decoration:none;-webkit-tap-highl
 
 #catimg-retro,#catimg-voorraad{background-position:center;background-size:cover}
 .catcard:has(#catimg-retro):hover .catcard-img,.catcard:has(#catimg-voorraad):hover .catcard-img{transform:none}
+/* Mobiel: minder lege ruimte tussen hero en "Op voorraad" */
+@media(max-width:720px){.featured{padding-top:40px}}

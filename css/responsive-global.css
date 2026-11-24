@@ -858,6 +858,8 @@ main,
   border-color: var(--ink) !important; background: var(--white) !important;
 }
 .cart-continue-btn { min-height: 44px; }
+/* Hero: secundaire knop zonder vulling (wit bij hover), zodat "Shop shirts" de duidelijke hoofdactie is */
+.hero-btns .btn-sec:not(:hover) { background: transparent !important; }
 /* WhatsApp (groen, donkere tekst — wit op #25D366 haalt het contrast niet) */
 .wa-order-btn, .msub, .wa-confirm-btn, .faq-wa-btn, .pdp-check {
   background: var(--wa) !important; color: var(--ink) !important; border: 0 !important;
