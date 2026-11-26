@@ -151,7 +151,7 @@ if ($seoImage !== '') {
 <body<?= $pdpGone ? ' data-pdp-gone="1"' : '' ?>>
 <?php include __DIR__ . '/includes/announce.php'; ?>
 <?php $navCartOnclick = 'openPdpCart()'; $navCartNumId = 'cartNProduct'; $navSearch = true; include __DIR__ . '/includes/nav.php'; ?>
-<main id="main">
+<main>
 <?php include __DIR__ . '/includes/nav-search.php'; ?>
 <div class="wrap">
   <div class="top"><a class="back" id="backLink" href="index.html#shop">← Terug naar shop</a></div>

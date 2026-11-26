@@ -222,7 +222,7 @@ $navSearch = true;
 include __DIR__ . '/includes/nav.php';
 include __DIR__ . '/includes/nav-search.php';
 ?>
-<main id="main">
+<main>
 
 <!-- PAGE CONTENT -->
 <div class="page">

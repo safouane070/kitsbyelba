@@ -174,7 +174,7 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
 <?php include __DIR__ . '/includes/announce.php'; ?>
 
 <?php $navSearch = true; $navClass = 'site-nav'; include __DIR__ . '/includes/nav.php'; ?>
-<main id="main">
+<main>
 <div class="nav-search-modal-bg" id="navSearchBg" onclick="closeNavSearch()"></div>
 <div class="nav-search-modal" id="navSearchModal" role="dialog" aria-modal="true" aria-label="Zoek producten">
   <div class="nav-search-modal-head">
@@ -238,8 +238,8 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
     </button>
     <div class="shop-refine-panel" id="shopRefinePanel" role="region" aria-label="Meer filteropties">
       <div class="shop-refine">
-        <select class="fselect shop-refine-select" id="shopTeam" onchange="setTeamFromUi(this.value)" title="Land of club" hidden><option value="all">Land / club — alle</option></select>
-        <select class="fselect shop-refine-select" id="shopSize" onchange="setSizeFromUi(this.value)" title="Maat filter">
+        <select class="fselect shop-refine-select" id="shopTeam" onchange="setTeamFromUi(this.value)" title="Land of club" aria-label="Filter op land of club" hidden><option value="all">Land / club — alle</option></select>
+        <select class="fselect shop-refine-select" id="shopSize" onchange="setSizeFromUi(this.value)" title="Maat filter" aria-label="Filter op maat">
           <option value="all">Maat — alle</option>
           <option value="XS">XS</option>
           <option value="S">S</option>
@@ -250,7 +250,7 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
           <option value="3XL">3XL</option>
           <option value="4XL">4XL</option>
         </select>
-        <select class="fselect shop-refine-select" id="shopColor" onchange="setColorFromUi(this.value)" title="Kleur filter">
+        <select class="fselect shop-refine-select" id="shopColor" onchange="setColorFromUi(this.value)" title="Kleur filter" aria-label="Filter op kleur">
           <option value="all">Kleur — alle</option>
           <option value="white">Wit</option>
           <option value="black">Zwart</option>
@@ -265,12 +265,12 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
           <option value="gold">Goud</option>
           <option value="beige">Beige</option>
         </select>
-        <select class="fselect shop-refine-select" id="shopVersion" onchange="setVersionFromUi(this.value)" title="Fan of player version">
+        <select class="fselect shop-refine-select" id="shopVersion" onchange="setVersionFromUi(this.value)" title="Fan of player version" aria-label="Filter op fan- of playerversie">
           <option value="all">Versie — alle</option>
           <option value="fan">Versie — fan</option>
           <option value="player">Versie — player</option>
         </select>
-        <select class="fselect shop-refine-select" id="shopKitType" onchange="setKitVariantFromUi(this.value)" title="Thuis, uit, third, keeper">
+        <select class="fselect shop-refine-select" id="shopKitType" onchange="setKitVariantFromUi(this.value)" title="Thuis, uit, third, keeper" aria-label="Filter op thuis, uit, third of keeper">
           <option value="all">Type — alle</option>
           <option value="home">Type — thuis</option>
           <option value="away">Type — uit</option>
