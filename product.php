@@ -213,7 +213,7 @@ if ($seoImage !== '') {
       <div class="stock-notify-panel" id="stockNotifyPanel">
         <div class="stock-notify-hint" id="stockNotifyHint"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input type="email" class="inp" id="stockNotifyEmail" placeholder="jij@voorbeeld.nl" autocomplete="email" style="flex:1;min-width:200px">
+          <input type="email" class="inp" id="stockNotifyEmail" aria-label="E-mailadres voor voorraadmelding" placeholder="jij@voorbeeld.nl" autocomplete="email" style="flex:1;min-width:200px">
           <button type="button" class="cta" style="padding:10px 18px;font-size:12px" onclick="submitStockNotify()">Melding sturen</button>
         </div>
         <p class="stock-notify-fb" id="stockNotifyFb"></p>

@@ -332,7 +332,12 @@ function toggleWishlist(id, btn) {
   const on = i === -1;
   if (on) wishlist.push(pid); else wishlist.splice(i, 1);
   persistWishlistState();
-  if (btn) btn.classList.toggle('on', on);
+  if (btn) {
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Verwijderen uit wishlist' : 'Toevoegen aan wishlist');
+  }
+  if (typeof currentWishlistOnly !== 'undefined' && currentWishlistOnly) renderGrid();
   if (typeof showToast === 'function') showToast(on ? '♥ Toegevoegd aan wishlist' : '♡ Verwijderd uit wishlist');
 }
 

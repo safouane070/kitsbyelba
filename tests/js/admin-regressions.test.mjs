@@ -3,6 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../../js/admin.js',import.meta.url),'utf8');
+
+test('dashboard request failures show recovery without unhandled rejections', async()=>{
+ const els=Object.fromEntries(['s-orders','s-revenue','s-pending','s-paid','dash-attention','dash-recent','dash-low-stock','dashWorkCount'].map(id=>[id,{textContent:'',innerHTML:''}]));
+ const ctx=vm.createContext({document:{getElementById:id=>els[id]},api:()=>Promise.reject(new Error('offline')),esc:s=>s});
+ vm.runInContext(source.match(/function loadDash\([\s\S]*?\n}/)[0],ctx);
+ ctx.loadDash();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.match(els['dash-attention'].innerHTML,/opnieuw/i);
+ assert.match(els['dash-low-stock'].innerHTML,/opnieuw/i);
+ assert.equal(els['s-orders'].textContent,'—');
+});
 test('inline admin arguments encode both JSON and HTML contexts',()=>{
  const ctx=vm.createContext({});
  vm.runInContext(source.match(/function esc\([\s\S]*?\n}/)[0]+'\n'+source.match(/function jss\([\s\S]*?\n}/)[0],ctx);

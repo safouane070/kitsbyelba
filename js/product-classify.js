@@ -100,6 +100,36 @@ function groupKitProducts(products) {
   });
   return Array.from(groups.values());
 }
+
+/** A different, relevant selection for each product; one available execution per kit. */
+function kitRecommendations(current, products, {limit = 10, seed = '', recent = []} = {}) {
+  const currentKey = kitFamilyKey(current);
+  const recentlyShown = new Set(recent);
+  const sellable = p => {
+    if (p.active !== undefined && Number(p.active) !== 1) return false;
+    const maps = [p.stock_sizes, p.player_stock_sizes].filter(m => m && typeof m === 'object' && Object.keys(m).length);
+    return maps.length ? maps.some(m => Object.values(m).some(q => Number(q) > 0)) : Number(p.stock) > 0;
+  };
+  const jitter = key => {
+    let hash = 2166136261;
+    for (const char of String(seed) + '|' + current.id + '|' + key) {
+      hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    }
+    return (hash >>> 0) / 4294967296;
+  };
+  return groupKitProducts(products.filter(p => Number(p.id) !== Number(current.id) && kitFamilyKey(p) !== currentKey && sellable(p)))
+    .map(members => {
+      const p = members.find(x => Number(x.in_voorraad) === 1) || members[0];
+      const key = kitFamilyKey(p);
+      const relevance = (p.league && p.league === current.league ? 3 : 0)
+        + (detectProductType(p) === detectProductType(current) ? 2 : 0)
+        + (detectTeam(p) === detectTeam(current) ? 2 : 0)
+        + (Number(p.in_voorraad) === 1 ? 3 : 0);
+      return {p, rank: relevance + jitter(key) * 5 - (recentlyShown.has(key) ? 12 : 0)};
+    })
+    .sort((a,b) => b.rank - a.rank || Number(a.p.id) - Number(b.p.id))
+    .slice(0, Math.max(0, limit)).map(item => item.p);
+}
 function kitAvailableSizes(products, version = 'all') {
   const found = new Set();
   products.forEach(p => {

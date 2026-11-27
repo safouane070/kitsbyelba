@@ -1,3 +1,6 @@
+/* Bedragen in het beheer altijd zoals in de winkel: €37,50 */
+function adminEur(n) { return '€' + (Number(n) || 0).toFixed(2).replace('.', ','); }
+
 /**
  * Admin dashboard JS — verhuisd uit admin.php.
  * Server-injecties (CSRF_TOKEN, productsCache, ...) staan als globals
@@ -98,12 +101,14 @@ function openAdminSidebar() {
 function closeAdminSidebar() {
   const side = document.getElementById('adminSidebar');
   const bd = document.getElementById('sidebarBackdrop');
+  const wasOpen = side?.classList.contains('open');
   if (side) side.classList.remove('open');
   if (bd) bd.classList.remove('on');
   document.body.classList.remove('admin-sidebar-open');
   const btn = document.getElementById('adminMenuToggle');
   if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label','Navigatie openen'); }
   if (side) side.inert = window.innerWidth <= 1024;
+  if (wasOpen && window.innerWidth <= 1024) btn?.focus({preventScroll:true});
 }
 
 function toggleAdminSidebar() {
@@ -117,6 +122,12 @@ window.addEventListener('resize', () => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (document.getElementById('confirm-modal')?.classList.contains('on')) {
+    closeConfirm(); e.preventDefault(); return;
+  }
+  if (document.getElementById('restock-modal')?.classList.contains('on')) {
+    closeRestockModal(); e.preventDefault(); return;
+  }
   const om = document.getElementById('order-modal');
   const pm = document.getElementById('product-modal');
   if (om && om.classList.contains('on')) {
@@ -307,6 +318,7 @@ function toggleInVoorraad(id, newVal, toggleEl) {
 // ── COUPONS ───────────────────────────────────────────
 function loadCoupons() {
   api('coupons').then(rows => {
+    if (!Array.isArray(rows)) throw new Error('Kortingscodes niet geladen');
     const tbody = document.getElementById('coupons-body');
     if (!rows || !rows.length) {
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--ink3)">Geen kortingscodes gevonden.</td></tr>';
@@ -316,7 +328,7 @@ function loadCoupons() {
       <tr>
         <td><strong>${esc(c.code)}</strong></td>
         <td>${c.type === 'percent' ? 'Procent' : 'Vast bedrag'}</td>
-        <td>${c.type === 'percent' ? c.value + '%' : '€' + parseFloat(c.value).toFixed(2)}</td>
+        <td>${c.type === 'percent' ? Number(c.value) + '%' : adminEur(c.value)}</td>
         <td>${c.uses_count}</td>
         <td><span style="display:inline-block;padding:2px 10px;border-radius:100px;font-size:11px;font-weight:700;background:${c.active=='1'?'#d1fae5':'#fee2e2'};color:${c.active=='1'?'#065f46':'#991b1b'}">${c.active=='1'?'Actief':'Inactief'}</span></td>
         <td style="white-space:nowrap">${c.created_at ? c.created_at.slice(0,10) : '—'}</td>
@@ -325,6 +337,8 @@ function loadCoupons() {
           <button class="btn btn-sm" style="background:#fee2e2;color:#991b1b" onclick='deleteCoupon(${c.id},${jss(c.code)})'>Verwijder</button>
         </td>
       </tr>`).join('');
+  }).catch(() => {
+    document.getElementById('coupons-body').innerHTML = '<tr><td colspan="7"><div class="admin-load-error" role="alert">Kortingscodes konden niet worden geladen.<button type="button" class="btn" onclick="loadCoupons()">Opnieuw proberen</button></div></td></tr>';
   });
 }
 
@@ -428,12 +442,16 @@ function lowStockChipsHtml(ss) {
 
 function loadDash() {
   api('stats').then(s => {
+    if (!s || s.error || s.orders === undefined) throw new Error('Overzicht niet geladen');
     document.getElementById('s-orders').textContent  = s.orders;
-    document.getElementById('s-revenue').textContent = '€' + parseFloat(s.revenue).toFixed(2).replace('.', ',');
+    document.getElementById('s-revenue').textContent = adminEur(s.revenue);
     document.getElementById('s-pending').textContent = s.pending;
     document.getElementById('s-paid').textContent    = s.paid;
+  }).catch(() => {
+    ['s-orders','s-revenue','s-pending','s-paid'].forEach(id => document.getElementById(id).textContent = '—');
   });
   api('orders', {status:'all'}).then(orders => {
+    if (!Array.isArray(orders)) throw new Error('Bestellingen niet geladen');
     const attention = orders.filter(o => ['pending','confirmed','paid'].includes(o.status));
     document.getElementById('dashWorkCount').textContent = '(' + attention.length + ')';
     const recent = orders.filter(o => !['pending','confirmed','paid'].includes(o.status)).slice(0,3);
@@ -441,9 +459,14 @@ function loadDash() {
       ? attention.slice(0,6).map(dashboardOrderHtml).join('')
       : '<p class="dash-empty">Geen open bestellingen. Je bent bij.</p>';
     document.getElementById('dash-recent').innerHTML = recent.length ? recent.map(dashboardOrderHtml).join('') : '<p class="dash-empty">Nog geen afgeronde bestellingen.</p>';
+  }).catch(() => {
+    document.getElementById('dashWorkCount').textContent = '';
+    document.getElementById('dash-attention').innerHTML = '<div class="admin-load-error" role="alert">Bestellingen konden niet worden geladen.<button type="button" class="btn" onclick="loadDash()">Opnieuw proberen</button></div>';
+    document.getElementById('dash-recent').innerHTML = '';
   });
 
   api('low_stock').then(rows => {
+    if (!Array.isArray(rows)) throw new Error('Voorraad niet geladen');
     document.getElementById('dash-low-stock').innerHTML = rows.length
       ? rows.slice(0,6).map(r => {
           const href = esc(storeProductUrl(r));
@@ -468,7 +491,9 @@ function loadDash() {
             </div>
           </div>`;
         }).join('')
-      : '<div class="empty"><div class="empty-ico">✅</div><p>Alle producten op voorraad</p></div>';
+      : '<div class="empty"><p>Alle producten op voorraad</p></div>';
+  }).catch(() => {
+    document.getElementById('dash-low-stock').innerHTML = '<div class="admin-load-error" role="alert">Voorraad kon niet worden geladen.<button type="button" class="btn" onclick="loadDash()">Opnieuw proberen</button></div>';
   });
 }
 
@@ -478,6 +503,7 @@ let currentFilter = 'all';
 function loadOrders(status) {
   currentFilter = status;
   api('orders', {status}).then(orders => {
+    if (!Array.isArray(orders)) throw new Error('Bestellingen niet geladen');
     const tbody = document.getElementById('orders-body');
     if (!orders.length) {
       tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-ico">📭</div><p>Geen bestellingen</p></div></td></tr>`;
@@ -488,7 +514,7 @@ function loadOrders(status) {
         <td><strong>${esc(o.order_id)}</strong>${orderItemsCompactHtml(o.items || [])}</td>
         <td>${esc(o.customer_name)}<br><span style="font-size:12px;color:var(--ink3)">${esc(o.email)}</span></td>
         <td>${esc(o.city)}</td>
-        <td><strong>€${parseFloat(o.total).toFixed(2)}</strong></td>
+        <td><strong>${adminEur(o.total)}</strong></td>
         <td>${badge(o.status)}</td>
         <td style="color:var(--ink3);font-size:12px">${fmtDate(o.created_at)}</td>
         <td onclick="event.stopPropagation()">
@@ -536,13 +562,12 @@ function openWhatsAppForCurrentOrder() {
       extra = ' · ' + (i.print_name || '') + (i.print_number ? ' #' + i.print_number : '') + (i.print_badges ? ' (' + i.print_badges + ')' : '');
     }
     const line = `${i.name} (${i.size}${extra})`;
-    const sub = (parseFloat(i.price) * (parseInt(i.quantity, 10) || 0)).toFixed(2);
-    lines.push(`• ${i.quantity}× ${line} — €${sub}`);
+    lines.push(`• ${i.quantity}× ${line} — ${adminEur(parseFloat(i.price) * (parseInt(i.quantity, 10) || 0))}`);
   });
   lines.push('');
-  lines.push(`Subtotaal: €${parseFloat(o.subtotal).toFixed(2)}`);
-  lines.push(`Verzendkosten: €${parseFloat(o.shipping).toFixed(2)}`);
-  lines.push(`Totaal: €${parseFloat(o.total).toFixed(2)}`);
+  lines.push(`Subtotaal: ${adminEur(o.subtotal)}`);
+  lines.push(`Verzendkosten: ${adminEur(o.shipping)}`);
+  lines.push(`Totaal: ${adminEur(o.total)}`);
   const msg = encodeURIComponent(lines.join('\n'));
   window.open(`https://wa.me/${clean}?text=${msg}`, '_blank', 'noopener,noreferrer');
 }
@@ -577,14 +602,19 @@ function copyAddress(name, street, zip, city, countryCode) {
 
 // ── ORDER DETAIL MODAL ────────────────────────────────
 let currentOrder = null;
+let orderModalRequest = 0;
 
 function openOrderModal(id) {
+  const requestId = ++orderModalRequest;
+  currentOrder = null;
   document.getElementById('order-modal').classList.add('on');
   document.getElementById('om-body').innerHTML = '<div style="text-align:center;padding:40px;color:var(--ink3)">Laden…</div>';
   api('order_detail', {id}).then(o => {
+    if (requestId !== orderModalRequest || !document.getElementById('order-modal').classList.contains('on')) return;
+    if (o?.error) throw new Error(o.error);
     if (!o) { document.getElementById('om-body').innerHTML = 'Bestelling niet gevonden.'; return; }
     currentOrder = o;
-    document.getElementById('om-title').textContent = `Bestelling ${esc(o.order_id)}`;
+    document.getElementById('om-title').textContent = `Bestelling ${o.order_id}`;
 
     const sub    = parseFloat(o.subtotal);
     const ship   = parseFloat(o.shipping);
@@ -630,11 +660,11 @@ function openOrderModal(id) {
         <div class="od-items">
           ${(o.items||[]).map(i => `
             <div class="od-item">
-              <span>${i.product_id ? `<button type="button" class="od-product-link" onclick="event.stopPropagation();closeOrderModal();openProductModal(${parseInt(i.product_id,10)||0})">Bewerk in catalogus</button>` : ''}${i.quantity}× ${esc(i.name)} <span style="color:var(--ink3)">(${esc(i.size)}${i.printing_option==='custom' ? ' · ' + esc(i.print_name||'') + (i.print_number ? ' #' + esc(i.print_number) : '') + (i.print_badges ? ' (' + esc(i.print_badges) + ')' : '') : ''})</span></span>
-              <strong>€${(i.price*i.quantity).toFixed(2)}</strong>
+              <span>${i.quantity}× ${esc(i.name)} <span style="color:var(--ink3)">(${esc(i.size)}${i.printing_option==='custom' ? ' · ' + esc(i.print_name||'') + (i.print_number ? ' #' + esc(i.print_number) : '') + (i.print_badges ? ' (' + esc(i.print_badges) + ')' : '') : ''})</span>${i.product_id ? `<button type="button" class="od-product-link" onclick="event.stopPropagation();closeOrderModal();openProductModal(${parseInt(i.product_id,10)||0})">Bewerk in catalogus</button>` : ''}</span>
+              <strong>${adminEur(i.price*i.quantity)}</strong>
             </div>`).join('')}
-          <div class="od-item" style="color:var(--ink3)"><span>Verzendkosten</span><span>${ship===0?'GRATIS':'€'+ship.toFixed(2)}</span></div>
-          <div class="od-total"><span>Totaal</span><span>€${total.toFixed(2)}</span></div>
+          <div class="od-item" style="color:var(--ink3)"><span>Verzendkosten</span><span>${ship===0?'GRATIS':adminEur(ship)}</span></div>
+          <div class="od-total"><span>Totaal</span><span>${adminEur(total)}</span></div>
         </div>
       </div>
       <div class="od-section">
@@ -678,10 +708,14 @@ function openOrderModal(id) {
         Besteld op: ${fmtDate(o.created_at)}
       </div>
     `;
+  }).catch(() => {
+    if (requestId !== orderModalRequest || !document.getElementById('order-modal').classList.contains('on')) return;
+    document.getElementById('om-body').innerHTML = '<div class="admin-load-error" role="alert">Bestelling kon niet worden geladen.<button type="button" class="btn" onclick="openOrderModal(' + Number(id) + ')">Opnieuw proberen</button></div>';
   });
 }
 
 function closeOrderModal() {
+  orderModalRequest++;
   document.getElementById('order-modal').classList.remove('on');
   currentOrder = null;
 }
@@ -989,12 +1023,12 @@ function renderProductsTableFromCache() {
         <td>${adminThumbHtml(p)}</td>
         <td class="pname-cell">
           <strong>${esc(p.name)}</strong>
-          <div class="admin-variant-meta">${esc(kitVariantLabel(p))} · ${esc(p.kit_group || splitPlayerName(p.name).kit)}</div><div class="pname-meta">ID ${p.id} · ${kpath}</div>
+          <div class="admin-variant-meta">${esc(kitVariantLabel(p))}${(() => { const kit = p.kit_group || splitPlayerName(p.name).kit; return kit && !String(p.name).startsWith(kit) ? ' · ' + esc(kit) : ''; })()}</div><div class="pname-meta">ID ${p.id} · ${kpath}</div>
         </td>
         <td>${esc(p.league)}</td>
         <td>${p.cat ? esc(p.cat) : '<span style="color:var(--ink3)">—</span>'}</td>
-        <td><strong>€${parseFloat(p.price).toFixed(2)}</strong></td>
-        <td>${(parseInt(p.stock,10) || 0) <= 0 ? '<span style="color:var(--red);font-weight:700">Uit</span>' : ((parseInt(p.stock,10) || 0) < 5 ? '<span style="color:#92400e;font-weight:700">Laag (' + (parseInt(p.stock,10) || 0) + ')</span>' : '<span style="color:var(--green);font-weight:700">' + (parseInt(p.stock,10) || 0) + '</span>')}</td>
+        <td><strong>${adminEur(p.price)}</strong></td>
+        <td>${(parseInt(p.stock,10) || 0) <= 0 ? '<span style="color:var(--red);font-weight:700">Uit</span>' : ((parseInt(p.stock,10) || 0) < 5 ? '<span style="color:#92400e;font-weight:700">Laag (' + (parseInt(p.stock,10) || 0) + ')</span>' : '<span style="color:var(--green);font-weight:700">' + (parseInt(p.stock,10) || 0) + ' st.</span>')}</td>
         <td>${p.badge ? badge(p.badge) : '<span style="color:var(--ink3)">—</span>'}</td>
         <td>${p.active ? '<span style="color:var(--green);font-weight:600">Actief</span>' : '<span style="color:var(--red)">Verborgen</span>'}</td>
         <td onclick="event.stopPropagation()" style="text-align:center">
@@ -1756,5 +1790,45 @@ function dashboardOrderHtml(o) {
     if (!items.length) return;
     if(e.shiftKey && document.activeElement === items[0]) {e.preventDefault();items[items.length-1].focus();}
     if(!e.shiftKey && document.activeElement === items[items.length-1]) {e.preventDefault();items[0].focus();}
+  });
+})();
+
+/* Every management dialog keeps keyboard focus and restores it when closed. */
+(function initAdminDialogFocus() {
+  const panels = ['product-modal','order-modal','restock-modal','confirm-modal']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  const titles = {'product-modal':'pm-title','order-modal':'om-title','restock-modal':'restock-title','confirm-modal':'confirm-title'};
+  let active = null, opener = null;
+  const controls = panel => [...panel.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),a[href]')]
+    .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  function sync() {
+    const next = panels.findLast(panel => panel.classList.contains('on')) || null;
+    if (next === active) return;
+    if (next) {
+      if (!active) opener = document.activeElement;
+      active = next;
+      next.setAttribute('role','dialog');
+      next.setAttribute('aria-modal','true');
+      next.setAttribute('aria-labelledby',titles[next.id]);
+      const title = document.getElementById(titles[next.id]);
+      if (title) { title.tabIndex = -1; title.focus({preventScroll:true}); }
+      else controls(next)[0]?.focus({preventScroll:true});
+    } else {
+      active = null;
+      if (opener?.isConnected) opener.focus({preventScroll:true});
+      opener = null;
+    }
+  }
+  const observer = new MutationObserver(sync);
+  panels.forEach(panel => observer.observe(panel,{attributes:true,attributeFilter:['class']}));
+  document.addEventListener('keydown',event => {
+    if (!active || event.key !== 'Tab') return;
+    const items = controls(active), first = items[0], last = items[items.length-1];
+    if (!first) { event.preventDefault(); return; }
+    if (!active.contains(document.activeElement) || (!event.shiftKey && document.activeElement === last)) {
+      event.preventDefault(); first.focus();
+    } else if (event.shiftKey && (document.activeElement === first || !items.includes(document.activeElement))) {
+      event.preventDefault(); last.focus();
+    }
   });
 })();

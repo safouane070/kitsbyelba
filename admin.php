@@ -146,7 +146,7 @@ if ($auth) {
     <form method="post">
       <input type="hidden" name="_a" value="login">
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES) ?>">
-      <input class="login-input" type="password" name="pw" placeholder="Wachtwoord" autofocus>
+      <input class="login-input" type="password" name="pw" autocomplete="current-password" aria-label="Beheerwachtwoord" required placeholder="Wachtwoord" autofocus>
       <button class="login-btn" type="submit">Inloggen</button>
       <?php if ($loginErr): ?>
         <p class="login-err">Onjuist wachtwoord<?= $locked ? ' — te veel pogingen. Wacht 15 minuten.' : '.' ?></p>
@@ -244,7 +244,7 @@ if ($auth) {
       <div class="page-title">Bestellingen</div>
       <div class="page-sub">Klik een rij voor details en status omzetten.</div>
       <div class="toolbar" style="flex-wrap:wrap;gap:10px">
-        <input type="search" class="order-search" id="order-search" placeholder="Zoeken op naam, e-mail, bestelnummer…" oninput="filterOrderSearch()">
+        <input type="search" class="order-search" id="order-search" aria-label="Bestellingen zoeken" placeholder="Zoeken op naam, e-mail, bestelnummer…" oninput="filterOrderSearch()">
         <div class="filter-bar">
           <button class="fpill on" onclick="filterOrders('all',this)">Alles</button>
           <button class="fpill" onclick="filterOrders('pending',this)">In afwachting</button>
@@ -264,9 +264,70 @@ if ($auth) {
     </div>
 
     <div class="view" id="view-products">
-      <div class="page-title">Producten</div>
+      <div class="admin-products-header"><h1 class="page-title">Producten</h1><button class="btn btn-primary" onclick="openProductModal()">
+            <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v16m8-8H4"/></svg>
+            Product toevoegen
+          </button></div>
       <div class="page-sub">Kits toevoegen, bewerken of verwijderen. Preview gebruikt dezelfde paden als de winkel (uploads of <code style="font-size:11px;background:var(--bg);padding:2px 6px;border-radius:4px">kits/…</code>).</div>
 
+
+
+      <div class="products-filters">
+        <input type="search" class="pf-search" id="pf-search" aria-label="Producten zoeken" placeholder="Zoek een product…" autocomplete="off">
+<details class="admin-list-options"><summary>Meer filters</summary><div class="admin-filter-fields">      <div class="admin-kit-filter"><label for="pf-family">Bekijk uitvoeringen van één shirt</label><select class="fselect" id="pf-family" onchange="applyProductFiltersAndRender()"><option value="all">Alle shirts</option></select><p>Elke rij heeft zijn eigen prijs, voorraad en zichtbaarheid.</p></div>        <select class="fselect" id="pf-league" title="Competitie / categorie">
+          <option value="all">Alle competities</option>
+          <option value="premier">Premier League</option>
+          <option value="laliga">La Liga</option>
+          <option value="bundesliga">Bundesliga</option>
+          <option value="seriea">Serie A</option>
+          <option value="ligue1">Ligue 1</option>
+          <option value="eredivisie">Eredivisie</option>
+          <option value="national">Nationale teams</option>
+          <option value="__other">Overig / leeg</option>
+        </select>
+        <select class="fselect" id="pf-active">
+          <option value="all">Alle statussen</option>
+          <option value="1">Alleen actief</option>
+          <option value="0">Alleen verborgen</option>
+        </select>
+        <select class="fselect" id="pf-images">
+          <option value="all">Alle producten</option>
+          <option value="yes">Met foto’s</option>
+          <option value="no">Zonder foto’s</option>
+        </select>
+        <select class="fselect" id="pf-source">
+          <option value="all">Alle bronnen</option>
+          <option value="kits">Gesynchroniseerd uit kits/</option>
+          <option value="manual">Handmatig / uploads</option>
+        </select></div></details>
+        <button type="button" class="btn btn-sm pf-reset" onclick="resetProductFilters()">Filters wissen</button>
+        <span class="products-count" id="products-count"></span>
+      </div>
+      <div class="toolbar products-toolbar-split">
+        <details class="admin-bulk"><summary>Selectie bewerken</summary><div class="filter-bar">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3)">
+            <input type="checkbox" id="bulk-select-all" onclick="toggleBulkSelectAll(this.checked)">
+            Alles selecteren
+          </label>
+          <select class="fselect" id="bulk-action" aria-label="Actie voor geselecteerde producten" style="min-width:180px">
+            <option value="">Bulkbewerking…</option>
+            <option value="activate">Actief zetten</option>
+            <option value="hide">Verbergen</option>
+            <option value="badge_new">Badge: Nieuw</option>
+            <option value="badge_none">Badge: geen</option>
+            <option value="delete">Geselecteerde verwijderen</option>
+          </select>
+          <button class="btn btn-sm" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)" onclick="applyBulkAction()">Toepassen</button>
+        </div></details>
+
+      </div>
+      <nav id="adminProductPages" class="admin-product-pages" aria-label="Productpagina’s"></nav>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:36px"></th><th style="width:120px">Foto</th><th>Kit</th><th>Competitie</th><th>Categorie</th><th>Prijs</th><th>Voorraad</th><th>Badge</th><th>Status</th><th style="width:110px">Snel lever.</th><th>Acties</th></tr></thead>
+          <tbody id="products-body"><tr><td colspan="10" style="text-align:center;padding:48px;color:var(--ink3)">Producten laden…</td></tr></tbody>
+        </table>
+      </div>
       <details class="admin-cover-settings"><summary>Homepage-afbeeldingen instellen</summary><div class="cat-cover-section" style="background:var(--white);border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin-bottom:24px">
         <div style="font-weight:700;font-size:15px;margin-bottom:4px">Categorie-coverafbeeldingen</div>
         <div style="font-size:12px;color:var(--ink3);margin-bottom:16px">Klik <strong>Kies foto</strong> om te bepalen welke foto op de homepage per categorie getoond wordt.</div>
@@ -298,75 +359,13 @@ if ($auth) {
       </div>
 
 </details>
-      <div class="admin-kit-filter"><label for="pf-family">Bekijk uitvoeringen van één shirt</label><select class="fselect" id="pf-family" onchange="applyProductFiltersAndRender()"><option value="all">Alle shirts</option></select><p>Elke rij heeft zijn eigen prijs, voorraad en zichtbaarheid.</p></div>
-      <div class="products-filters">
-        <input type="search" class="pf-search" id="pf-search" placeholder="Zoeken op naam, competitie, ID, kits-map…" autocomplete="off">
-<details class="admin-list-options"><summary>Meer filters</summary><div class="admin-filter-fields">        <select class="fselect" id="pf-league" title="Competitie / categorie">
-          <option value="all">Alle competities</option>
-          <option value="premier">Premier League</option>
-          <option value="laliga">La Liga</option>
-          <option value="bundesliga">Bundesliga</option>
-          <option value="seriea">Serie A</option>
-          <option value="ligue1">Ligue 1</option>
-          <option value="eredivisie">Eredivisie</option>
-          <option value="national">Nationale teams</option>
-          <option value="__other">Overig / leeg</option>
-        </select>
-        <select class="fselect" id="pf-active">
-          <option value="all">Alle statussen</option>
-          <option value="1">Alleen actief</option>
-          <option value="0">Alleen verborgen</option>
-        </select>
-        <select class="fselect" id="pf-images">
-          <option value="all">Alle producten</option>
-          <option value="yes">Met foto’s</option>
-          <option value="no">Zonder foto’s</option>
-        </select>
-        <select class="fselect" id="pf-source">
-          <option value="all">Alle bronnen</option>
-          <option value="kits">Gesynchroniseerd uit kits/</option>
-          <option value="manual">Handmatig / uploads</option>
-        </select></div></details>
-        <button type="button" class="btn btn-sm" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)" onclick="resetProductFilters()">Filters wissen</button>
-        <span class="products-count" id="products-count"></span>
-      </div>
-      <div class="toolbar products-toolbar-split">
-        <details class="admin-bulk"><summary>Selectie bewerken</summary><div class="filter-bar">
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3)">
-            <input type="checkbox" id="bulk-select-all" onclick="toggleBulkSelectAll(this.checked)">
-            Alles selecteren
-          </label>
-          <select class="fselect" id="bulk-action" style="min-width:180px">
-            <option value="">Bulkbewerking…</option>
-            <option value="activate">Actief zetten</option>
-            <option value="hide">Verbergen</option>
-            <option value="badge_new">Badge: Nieuw</option>
-            <option value="badge_none">Badge: geen</option>
-            <option value="delete">Geselecteerde verwijderen</option>
-          </select>
-          <button class="btn btn-sm" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)" onclick="applyBulkAction()">Toepassen</button>
-        </div></details>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="btn btn-primary" onclick="openProductModal()">
-            <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v16m8-8H4"/></svg>
-            Product toevoegen
-          </button>
-        </div>
-      </div>
-      <nav id="adminProductPages" class="admin-product-pages" aria-label="Productpagina’s"></nav>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr><th style="width:36px"></th><th style="width:120px">Foto</th><th>Kit</th><th>Competitie</th><th>Categorie</th><th>Prijs</th><th>Voorraad</th><th>Badge</th><th>Status</th><th style="width:110px">Snel lever.</th><th>Acties</th></tr></thead>
-          <tbody id="products-body"><tr><td colspan="10" style="text-align:center;padding:48px;color:var(--ink3)">Producten laden…</td></tr></tbody>
-        </table>
-      </div>
     </div>
 
     <div class="view" id="view-voorraad">
       <div class="page-title">Voorraad</div>
-      <div class="page-sub">Producten die je op voorraad hebt — levering <strong>1–2 dagen</strong>. Toevoegen doe je via <strong>Producten → Snel lever.</strong></div>
+      <div class="page-sub">Producten die je op voorraad hebt — levering <strong>1–2 werkdagen</strong>. Toevoegen doe je via <strong>Producten → Snel lever.</strong></div>
       <div class="toolbar">
-        <input type="search" class="pf-search" id="vr-search" placeholder="Zoeken op naam of competitie…" autocomplete="off" style="max-width:320px" oninput="filterVoorraadRows(this.value)">
+        <input type="search" class="pf-search" id="vr-search" aria-label="Voorraad zoeken" placeholder="Zoeken op naam of competitie…" autocomplete="off" style="max-width:320px" oninput="filterVoorraadRows(this.value)">
         <span id="vr-count" style="font-size:13px;color:var(--ink3)"></span>
       </div>
       <div class="tbl-wrap">
@@ -459,25 +458,25 @@ if ($auth) {
         <h3 style="font-size:16px;font-weight:700;margin-bottom:18px" id="coupon-form-title">Nieuwe kortingscode</h3>
         <input type="hidden" id="cf-id">
         <div style="margin-bottom:14px">
-          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px">Code</label>
+          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px" for="cf-code">Code</label>
           <input class="login-input" id="cf-code" placeholder="bv. ZOMER10" style="text-transform:uppercase">
         </div>
         <div class="coupon-dual-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px">Type</label>
+            <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px" for="cf-type">Type</label>
             <select class="login-input" id="cf-type" style="margin-bottom:0">
               <option value="percent">Procent (%)</option>
               <option value="fixed">Vast bedrag (€)</option>
             </select>
           </div>
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px">Waarde</label>
+            <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:6px" for="cf-value">Waarde</label>
             <input class="login-input" id="cf-value" type="number" min="0.01" max="100" step="0.01" value="10" style="margin-bottom:0">
           </div>
         </div>
         <div style="margin-bottom:18px;display:flex;align-items:center;gap:10px">
           <input type="checkbox" id="cf-active" checked style="width:18px;height:18px;cursor:pointer">
-          <label for="cf-active" style="font-size:14px;cursor:pointer">Actief</label>
+          <label style="font-size:14px;cursor:pointer">Actief</label>
         </div>
         <div id="coupon-form-err" style="color:var(--red);font-size:13px;margin-bottom:12px;display:none"></div>
         <div style="display:flex;gap:10px">
@@ -492,12 +491,12 @@ if ($auth) {
       <div class="page-sub">Teksten op de winkel (banner, FAQ). <strong>Kortingscodes</strong> (random codes, percentage, aan/uit) beheer je onder <strong>Kortingscodes</strong>.</div>
       <div class="promo-settings-box" style="background:var(--white);border:1px solid var(--line);border-radius:12px;padding:24px 28px;max-width:720px">
         <div style="margin-bottom:18px">
-          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px">Bannertekst (boven navigatie)</label>
+          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px" for="sf-banner">Bannertekst (boven navigatie)</label>
           <textarea class="login-input" id="sf-banner" rows="3" style="resize:vertical;min-height:72px;font-family:inherit;line-height:1.5" placeholder="HTML: &lt;strong&gt; toegestaan"></textarea>
           <div style="font-size:11px;color:var(--ink3);margin-top:6px">Toegestaan: vet/cursief, &lt;br&gt;. Gebruik bijv. <code style="font-size:10px">&lt;strong&gt;KITSBYELBA&lt;/strong&gt;</code> en <code style="font-size:10px">&lt;strong&gt;KitsByElbaa&lt;/strong&gt;</code>.</div>
         </div>
         <div style="margin-bottom:22px">
-          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px">FAQ-antwoord (korting — homepage)</label>
+          <label style="display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3);margin-bottom:8px" for="sf-faq">FAQ-antwoord (korting — homepage)</label>
           <textarea class="login-input" id="sf-faq" rows="3" style="resize:vertical;min-height:72px;font-family:inherit;line-height:1.5"></textarea>
         </div>
         <div id="sf-err" style="color:var(--red);font-size:13px;margin-bottom:12px;display:none"></div>
@@ -511,7 +510,7 @@ if ($auth) {
 <div class="mbg" id="confirm-modal" style="z-index:9999">
   <div class="modal" style="max-width:380px">
     <div class="modal-body" style="padding:28px 24px 20px">
-      <div style="font-size:18px;margin-bottom:6px">🗑️ <strong id="confirm-title">Product verwijderen?</strong></div>
+      <div style="font-size:18px;margin-bottom:6px"><strong id="confirm-title">Product verwijderen?</strong></div>
       <div id="confirm-msg" style="font-size:13px;color:var(--ink3);margin-bottom:20px">Dit kan niet ongedaan worden gemaakt.</div>
       <div style="display:flex;gap:10px;justify-content:flex-end">
         <button class="btn btn-sm" onclick="closeConfirm()" style="background:var(--bg);border:1px solid var(--line);color:var(--ink2)">Annuleren</button>
@@ -525,7 +524,7 @@ if ($auth) {
   <div class="modal restock-modal">
     <div class="modal-head">
       <span class="modal-title" id="restock-title">Snel bijvullen</span>
-      <button class="xbtn" onclick="closeRestockModal()">✕</button>
+      <button class="xbtn" aria-label="Voorraadvenster sluiten" onclick="closeRestockModal()">✕</button>
     </div>
     <div class="modal-body restock-body">
       <div id="restock-name" class="restock-name"></div>
@@ -540,7 +539,7 @@ if ($auth) {
   <div class="modal">
     <div class="modal-head">
       <span class="modal-title" id="om-title">Bestelling</span>
-      <button class="xbtn" onclick="closeOrderModal()">✕</button>
+      <button class="xbtn" aria-label="Bestelling sluiten" onclick="closeOrderModal()">✕</button>
     </div>
     <div class="modal-body" id="om-body">Laden…</div>
   </div>
@@ -550,7 +549,7 @@ if ($auth) {
   <div class="modal">
     <div class="modal-head">
       <span class="modal-title" id="pm-title">Product toevoegen</span>
-      <button class="xbtn" onclick="closeProductModal()">✕</button>
+      <button class="xbtn" aria-label="Productvenster sluiten" onclick="closeProductModal()">✕</button>
     </div>
     <div class="modal-body">
       <div class="form-grid">
@@ -643,23 +642,23 @@ if ($auth) {
         </div>
 
 </div></details><details class="fg full admin-form-section"><summary>Beschrijving en informatie</summary><div class="admin-section-fields">        <div class="fg full">
-          <label class="flabel">Productbeschrijving</label>
+          <label class="flabel" for="p-desc">Productbeschrijving</label>
           <textarea class="finput" id="p-desc" placeholder="Wat maakt deze kit bijzonder? Materiaal, pasvorm…"></textarea>
         </div>
-        <div class="fg"><label class="flabel">Pasvorm</label><textarea class="finput" id="p-fit" placeholder="bijv. slank / regular"></textarea></div>
-        <div class="fg"><label class="flabel">Maatadvies</label><textarea class="finput" id="p-size-advice" placeholder="bijv. een maat groter voor relaxed"></textarea></div>
-        <div class="fg"><label class="flabel">Materiaal</label><textarea class="finput" id="p-material" placeholder="bijv. licht ademend polyester"></textarea></div>
-        <div class="fg"><label class="flabel">Verzending</label><textarea class="finput" id="p-ship-info" placeholder="bijv. levering binnen enkele werkdagen"></textarea></div>
-        <div class="fg"><label class="flabel">Retour</label><textarea class="finput" id="p-returns-info" placeholder="bijv. retourtermijn voor niet-gepersonaliseerde items"></textarea></div>
-        <div class="fg"><label class="flabel">Personalisatiebeleid</label><textarea class="finput" id="p-pers-policy" placeholder="bijv. gepersonaliseerde items niet retour"></textarea></div>
-        <div class="fg"><label class="flabel">Wasinstructies</label><textarea class="finput" id="p-care" placeholder="bijv. wassen op 30°C, niet drogen"></textarea></div>
-        <div class="fg"><label class="flabel">Volgorde galerij</label><input class="finput" id="p-img-order" placeholder="1,2,3"></div>
+        <div class="fg"><label class="flabel" for="p-fit">Pasvorm</label><textarea class="finput" id="p-fit" placeholder="bijv. slank / regular"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-size-advice">Maatadvies</label><textarea class="finput" id="p-size-advice" placeholder="bijv. een maat groter voor relaxed"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-material">Materiaal</label><textarea class="finput" id="p-material" placeholder="bijv. licht ademend polyester"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-ship-info">Verzending</label><textarea class="finput" id="p-ship-info" placeholder="bijv. levering binnen enkele werkdagen"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-returns-info">Retour</label><textarea class="finput" id="p-returns-info" placeholder="bijv. retourtermijn voor niet-gepersonaliseerde items"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-pers-policy">Personalisatiebeleid</label><textarea class="finput" id="p-pers-policy" placeholder="bijv. gepersonaliseerde items niet retour"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-care">Wasinstructies</label><textarea class="finput" id="p-care" placeholder="bijv. wassen op 30°C, niet drogen"></textarea></div>
+        <div class="fg"><label class="flabel" for="p-img-order">Volgorde galerij</label><input class="finput" id="p-img-order" placeholder="1,2,3"></div>
 
 
 </div></details><details class="fg full admin-form-section"><summary>Fan / Player-uitvoering</summary><div class="admin-section-fields">        <div class="fg full" style="padding-top:18px;border-top:1px solid var(--line);margin-top:4px">
           <label class="flabel">Player-versie <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— laat prijs leeg én voorraad 0 als dit product geen player-versie heeft</span></label>
           <div style="margin:8px 0 12px;max-width:220px">
-            <label class="flabel">Player-prijs (€)</label>
+            <label class="flabel" for="p-player-price">Player-prijs (€)</label>
             <input class="finput" id="p-player-price" type="number" step="0.01" min="0" placeholder="bijv. 39.99">
           </div>
           <label class="flabel">Player-voorraad per maat <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink3);font-size:11px">— player heeft geen 2XL/3XL/4XL</span></label>
@@ -680,11 +679,11 @@ if ($auth) {
           </div>
         </div>
 </div></details><details class="fg full admin-form-section"><summary>Categorie en zichtbaarheid</summary><div class="admin-section-fields">        <div class="fg full" id="p-kits-path-row" style="display:none">
-          <label class="flabel">Kits-map (sync)</label>
+          <label class="flabel" for="p-kits-path">Kits-map (sync)</label>
           <input class="finput" id="p-kits-path" type="text" readonly style="background:var(--bg);color:var(--ink2);cursor:default" title="Via kits/-sync — opnieuw syncen om afbeeldingen te wijzigen">
         </div>
-        <div class="fg"><label class="flabel">Competitie *</label><input class="finput" id="p-league" placeholder="bijv. Premier League"></div>
-        <div class="fg"><label class="flabel">Categorie</label>
+        <div class="fg"><label class="flabel" for="p-league">Competitie *</label><input class="finput" id="p-league" placeholder="bijv. Premier League"></div>
+        <div class="fg"><label class="flabel" for="p-cat">Categorie</label>
           <select class="fselect" id="p-cat">
             <option value="">— geen —</option>
             <option value="premier">Premier League</option>
@@ -698,31 +697,31 @@ if ($auth) {
             <option value="hemdsetjes">Hemdsetjes</option>
           </select>
         </div>
-        <div class="fg" style="display:none"><label class="flabel">Versie</label>
+        <div class="fg" style="display:none"><label class="flabel" for="p-version">Versie</label>
           <select class="fselect" id="p-version">
             <option value="">Beide / niet gespecificeerd</option>
             <option value="fan">Fanversie</option>
             <option value="player">Spelersversie</option>
           </select>
         </div>
-        <div class="fg" style="display:none"><label class="flabel">Emoji (als er geen foto is)</label><input class="finput" id="p-emoji" placeholder="👕" maxlength="4"></div>
+        <div class="fg" style="display:none"><label class="flabel" for="p-emoji">Emoji (als er geen foto is)</label><input class="finput" id="p-emoji" placeholder="👕" maxlength="4"></div>
 
         <input type="hidden" id="p-stock">
-        <div class="fg"><label class="flabel">Badge</label>
+        <div class="fg"><label class="flabel" for="p-badge">Badge</label>
           <select class="fselect" id="p-badge">
             <option value="">Geen</option>
             <option value="new">Nieuw</option>
           </select>
           <div style="margin-top:6px;font-size:12px;color:var(--ink3)">'Populair' gaat automatisch: de best verkochte shirts van de laatste 90 dagen.</div>
         </div>
-        <div class="fg"><label class="flabel">Sorteervolgorde</label><input class="finput" id="p-sort" type="number" min="0" placeholder="0"></div>
+        <div class="fg"><label class="flabel" for="p-sort">Sorteervolgorde</label><input class="finput" id="p-sort" type="number" min="0" placeholder="0"></div>
         <div class="fg full" style="display:flex;gap:28px;flex-wrap:wrap;padding-top:18px;border-top:1px solid var(--line);margin-top:4px">
           <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer">
             <input type="checkbox" id="p-active" checked style="width:16px;height:16px"> Actief (zichtbaar in winkel)
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer">
             <input type="checkbox" id="p-in-voorraad" style="width:16px;height:16px">
-            <span>Op voorraad <span style="font-size:12px;color:var(--ink3);font-weight:400">— levering 1–2 dagen</span></span>
+            <span>Op voorraad <span style="font-size:12px;color:var(--ink3);font-weight:400">— levering 1–2 werkdagen</span></span>
           </label>
         </div>
       </div></details>

@@ -55,3 +55,20 @@ test('detectTeam haalt land of club uit de productnaam (filter op land/club)', (
  };
  for (const [name, team] of Object.entries(cases)) { context.p = {name}; assert.equal(run('detectTeam(p)'), team, name); }
 });
+
+test('recommendations rotate between products, avoid recently shown kits and exclude unavailable duplicates', () => {
+ context.products=Array.from({length:24},(_,i)=>({id:i+1,name:'Team '+i+' Thuistenue 2026',league:'WK',cat:'national',stock_sizes:{M:1},in_voorraad:1}));
+ context.products.push({...context.products[0],id:100,print_mode:'custom'});
+ context.products.push({id:101,name:'Uitverkocht',stock_sizes:{M:0},stock:99});
+ context.products.push({id:102,name:'Verborgen',stock_sizes:{M:1},active:0});
+ const first=run('kitRecommendations(products[0],products,{seed:"session-a",limit:4})');
+ assert.equal(first.length,4);
+ assert.ok(first.every(p=>![1,100,101,102].includes(p.id)));
+ assert.equal(new Set(first.map(p=>run('kitFamilyKey('+JSON.stringify(p)+')'))).size,4);
+ assert.deepEqual(Array.from(first,p=>p.id),Array.from(run('kitRecommendations(products[0],products,{seed:"session-a",limit:4})'),p=>p.id));
+ context.recent=first.map(p=>run('kitFamilyKey('+JSON.stringify(p)+')'));
+ const next=run('kitRecommendations(products[1],products,{seed:"session-a",limit:4,recent})');
+ assert.equal(next.length,4);
+ assert.ok(next.every(p=>!first.some(x=>x.id===p.id)),'a second product should introduce different kits when enough are available');
+ assert.equal(run('kitRecommendations(products[0],[products[0],products[24],products[25]],{limit:4}).length'),0);
+});

@@ -676,7 +676,7 @@
 .seo-content-inner h2 + p{margin-top:0}
 .seo-content-inner p{
   font-size:15px;line-height:1.75;color:var(--ink2);
-  margin:0 0 14px;max-width:68ch;
+  margin:0 0 14px;max-width:60ch;text-wrap:pretty;
 }
 .seo-content-inner p:last-child{margin-bottom:0}
 /* Breed scherm: kop links, tekst rechts — zo gebruikt het blok de breedte en blijven de regels kort */
@@ -684,7 +684,7 @@
   .seo-content-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);column-gap:clamp(40px,6vw,96px);align-items:start}
   .seo-content-inner>h2{grid-column:1;grid-row:1 / span 20;margin:0}
   .seo-content-inner>:not(h2){grid-column:2}
-  .seo-content-inner p{max-width:64ch}
+  .seo-content-inner p{max-width:60ch}
 }
 .seo-content-inner strong{color:inherit;font-weight:inherit} /* geen vet in lopende SEO-tekst: oogt als trucje en het oog springt */
 @media (max-width:600px){

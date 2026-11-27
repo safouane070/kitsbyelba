@@ -1,29 +1,51 @@
-/* ── FOOTER — enige bron voor includes/footer.php (alle pagina's laden dit vóór app.css) ── */
-footer{background:var(--ink);color:rgba(250,248,244,.66)}
+/* Shared footer: brand first, useful links, then direct contact. */
+footer{background:var(--ink);color:#c9c9c2}
 .foot-inner{
-  max-width:var(--container);margin:0 auto;padding:56px var(--gutter) 36px;box-sizing:border-box;
-  display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;
+  max-width:var(--container);margin:0 auto;padding:48px var(--gutter) 36px;
+  display:grid;grid-template-columns:1.4fr .8fr 1fr 1.35fr;gap:32px;
 }
-.foot-logo{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--cream);margin:0 0 10px}
-.foot-brand p{margin:0;max-width:30ch;font-size:14px;line-height:1.6}
-footer h2{margin:0 0 10px;font-family:var(--font-body);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cream)}
-.foot-col a{display:block;padding:6px 0;font-size:14px;line-height:1.45;color:rgba(250,248,244,.66);text-decoration:none;transition:color .15s ease}
+.foot-brand-heading{display:inline-flex;align-items:center;gap:12px;color:var(--cream);text-decoration:none}
+.foot-emblem{width:64px;height:56px;object-fit:contain;flex-shrink:0}
+.foot-logo{font-family:var(--font-display);font-size:22px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+.foot-brand p{margin:14px 0 0;max-width:30ch;font-size:14px;line-height:1.7;text-wrap:pretty}
+footer h2{margin:0 0 12px;font-family:var(--font-body);font-size:14px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--cream);line-height:1.5}
+.foot-col a{display:flex;align-items:center;min-height:40px;padding:7px 0;font-size:14px;line-height:1.5;color:#c9c9c2;text-decoration:none;transition:color 160ms ease-out}
 .foot-col a:hover{color:var(--cream)}
-.foot-col a:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:4px}
+.foot-col a:focus-visible,.foot-brand-heading:focus-visible{outline:2px solid var(--gold2);outline-offset:4px;border-radius:4px}
+.foot-contact-links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot-contact .foot-contact-links a{
+  gap:9px;min-height:44px;padding:10px;border:1px solid #464840;border-radius:10px;
+  color:var(--cream);font-size:13px;transition:background-color 160ms ease-out,border-color 160ms ease-out;
+}
+.foot-contact .foot-contact-links a:hover{background:#282b24;border-color:#73786b}
+.foot-contact .foot-contact-links a:active{background:#33382d}
+.foot-social-icon,.foot-mail-icon{width:18px;height:18px;flex:0 0 18px}
+.foot-social-icon{filter:brightness(0) invert(1)}
 .foot-bottom{
-  max-width:var(--container);margin:0 auto;padding:18px var(--gutter);box-sizing:border-box;
-  display:flex;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;
-  border-top:1px solid rgba(250,248,244,.1);font-size:13px;color:rgba(250,248,244,.55);
+  max-width:var(--container);margin:0 auto;padding:20px var(--gutter) max(24px,env(safe-area-inset-bottom));
+  display:flex;justify-content:space-between;align-items:center;gap:8px 24px;flex-wrap:wrap;
+  border-top:1px solid #36392f;font-size:12px;line-height:1.6;color:#b2b5a9;
 }
-@media (max-width:960px){
-  .foot-inner{grid-template-columns:repeat(3,1fr);gap:32px 24px;padding-top:44px}
-  .foot-brand{grid-column:1/-1}
+@media(max-width:1024px){
+  .foot-inner{grid-template-columns:1fr 1fr 1.2fr;gap:28px 24px;padding-top:36px}
+  .foot-brand{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:24px;border-bottom:1px solid #36392f}
+  .foot-brand p{margin:0;max-width:36ch}
 }
-@media (max-width:560px){
-  .foot-inner{grid-template-columns:1fr 1fr;gap:28px 20px;padding-top:40px}
-  .foot-inner>.foot-col:last-child{grid-column:1/-1}
-  .foot-bottom{flex-direction:column;padding-bottom:96px} /* ruimte voor de zwevende WhatsApp-knop */
+@media(max-width:600px){
+  .foot-inner{grid-template-columns:1fr 1fr;gap:24px 20px;padding:28px 20px 24px}
+  .foot-brand{display:block;padding-bottom:24px}
+  .foot-brand-heading{gap:12px}
+  .foot-emblem{width:64px;height:56px}
+  .foot-logo{font-size:24px}
+  .foot-brand p{margin:12px 0 0;max-width:36ch;font-size:14px;line-height:1.6}
+  footer h2{margin-bottom:8px;font-size:15px}
+  .foot-col a{min-height:44px;font-size:14px;padding:10px 0}
+  .foot-contact{grid-column:1/-1;padding-top:24px;border-top:1px solid #36392f}
+  .foot-contact h2{margin-bottom:12px}
+  .foot-contact-links{gap:10px}
+  .foot-contact .foot-contact-links a{min-height:48px;padding:12px 14px;font-size:14px;gap:10px}
+  .foot-social-icon,.foot-mail-icon{width:20px;height:20px;flex-basis:20px}
+  .foot-bottom{align-items:flex-start;flex-direction:column;padding:20px 20px max(24px,env(safe-area-inset-bottom));gap:6px}
 }
-
-/* Touch: footerlinks 44px hoog (was 32px) */
-@media (pointer:coarse){.foot-col a{padding:12px 0}}
+/* Zwevende WhatsApp-knop (rechtsonder) valt niet over de onderste footerregel */
+@media(min-width:769px){.foot-bottom{padding-right:max(var(--gutter),96px)}}

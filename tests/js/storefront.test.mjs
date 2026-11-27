@@ -286,6 +286,17 @@ test('grouped shop respects player search and per-player size filter', () => {
  assert.match(grid.innerHTML,/Pedri/); assert.doesNotMatch(grid.innerHTML,/Yamal/);
 });
 
+test('removing the last wishlist item immediately shows the empty state', () => {
+ const grid = gridEl();
+ const {run} = shopPage({els:{grid}});
+ run("wishlist=[1];currentWishlistOnly=true;renderGrid('all');");
+ assert.equal(cards(grid), 1);
+ run('toggleWishlist(1);');
+ assert.equal(run('wishlist.length'), 0);
+ assert.equal(cards(grid), 0);
+ assert.match(grid.innerHTML, /Je wishlist is nog leeg/);
+});
+
 test('per-shirt printing fee survives both cart recalculations and supports zero', () => {
  const {run}=shopPage();
  run("PRODUCTS[4].custom_print_price=7.5; cart=[{id:5,price:0,qty:1,version:'fan',printing_option:'custom',print_name:'Elbaa'}];recalcCartPrintingPrices();");

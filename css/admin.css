@@ -2,7 +2,7 @@
 :root{
   --bg:#f0f2f5;--white:#fff;--sidebar:#1a1d23;--sidebar2:#22262e;
   --accent:#2d5a27;--accent2:#3a7232;
-  --blue:#3b82f6;--orange:#f59e0b;--green:#10b981;--purple:#8b5cf6;--red:#ef4444;--teal:#06b6d4;
+  --blue:#3b82f6;--orange:#f59e0b;--green:#047857;--purple:#8b5cf6;--red:#b91c1c;--teal:#06b6d4;
   --ink:#1c1a17;--ink2:#374151;--ink3:#6b7280;--line:#e5e7eb;
   --shadow:0 1px 8px rgba(0,0,0,.08);--shadow-md:0 4px 20px rgba(0,0,0,.12);
   /* tokens die de gedeelde knoppenlaag (responsive-global.css) verwacht; zonder --cream werd de tekst van .btn-primary onleesbaar grijs op zwart */
@@ -30,7 +30,7 @@ button{cursor:pointer;font-family:inherit}
 /* ── SIDEBAR ── */
 .sidebar{width:230px;background:var(--sidebar);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:50}
 .s-logo{padding:24px 20px 18px;font-size:17px;font-weight:700;color:#fff;letter-spacing:.04em;border-bottom:1px solid rgba(255,255,255,.08)}
-.s-logo span{color:var(--green);opacity:.8;font-weight:400;font-size:11px;display:block;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}
+.s-logo span{color:#6ee7b7;font-weight:400;font-size:12px;display:block;letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
 .s-nav{flex:1;padding:16px 12px}
 .sn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.55);font-size:13.5px;font-weight:500;transition:all .18s;text-align:left}
 .sn:hover{background:rgba(255,255,255,.07);color:rgba(255,255,255,.85)}
@@ -48,6 +48,9 @@ button{cursor:pointer;font-family:inherit}
 .view.on{display:block}
 .page-title{font-size:22px;font-weight:700;color:var(--ink);margin-bottom:6px}
 .page-sub{font-size:13px;color:var(--ink3);margin-bottom:28px}
+.admin-products-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.admin-products-header .page-title{margin:0;min-width:0}
+.admin-products-header .btn{flex-shrink:0;min-height:44px}
 
 /* ── STATS ── */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
@@ -614,6 +617,8 @@ body .btn-primary:hover{background:var(--accent2)!important;border-color:var(--a
 .admin-list-options{flex:1 1 100%;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .admin-list-options>summary{padding:12px 0;cursor:pointer;font-size:13px;color:var(--ink2);min-height:44px}
 .admin-filter-fields{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:12px}
+.admin-filter-fields .admin-kit-filter{width:100%;margin:0;border:0;padding:0}
+#view-products>.admin-cover-settings{margin-top:24px;border-top:1px solid var(--line)}
 @media(max-width:600px){
  .admin-filter-fields{display:grid;grid-template-columns:1fr;gap:10px}
  .admin-kit-editor h2{font-size:16px;margin-bottom:14px}
@@ -637,6 +642,70 @@ body:has(.mbg.on) .back-to-top{display:none}
 .tracking-notify-status{font-size:12px;line-height:1.6;color:#505b69;margin:0 0 10px}
 .tracking-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px}
 .tracking-actions a{font-size:13px;color:#284821;text-decoration:underline;text-underline-offset:3px;min-height:40px;display:inline-flex;align-items:center}
+
+/* Mobile management: task controls remain legible and easy to tap. */
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.modal-title:focus{outline:none}
+.admin-load-error{padding:16px;color:var(--ink2);font-size:14px;line-height:1.6}
+.admin-load-error button{display:block;margin-top:12px;min-height:44px}
+@media(max-width:600px){
+ .admin-products-header{gap:8px;margin:4px 0 18px}
+ .admin-products-header .btn{padding:11px 12px;font-size:13px}
+ #view-products>.products-filters{padding:0;background:transparent;box-shadow:none;border-radius:0;gap:10px}
+ #view-products .products-count{width:auto;margin:0;padding:0}
+ .products-toolbar-split{margin:12px 0 0}
+ .products-toolbar-split .admin-bulk{width:100%}
+ .admin-product-pages{margin:4px 0 12px}
+ .admin-filter-fields .admin-kit-filter p{margin-bottom:4px}
+ .btn,.xbtn,.status-btn,.ss-qs-btn{min-height:44px}
+ .xbtn{width:44px;height:44px}
+ .flabel{font-size:12px;letter-spacing:.03em;line-height:1.5}
+ .page-sub,.dash-section-help{font-size:14px;line-height:1.6}
+ .od-label{font-size:12px;letter-spacing:.04em}
+ .od-info,.od-item{font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+ #order-modal .modal{max-height:calc(100dvh - 20px)}
+ #order-modal .modal-title{white-space:normal;overflow-wrap:anywhere}
+ .od-email-hint,.tracking-notify-status{font-size:13px;line-height:1.6}
+ .od-product-link{min-height:44px}
+ .login-input{font-size:16px;min-height:48px}
+ .admin-kit-new{grid-template-columns:1fr}
+ .admin-kit-new .btn{font-size:13px;line-height:1.4;min-height:44px}
+ #view-products #products-body .pname-cell strong{font-size:14px}
+ #view-products #products-body .admin-variant-meta{font-size:12px;line-height:1.5}
+ .dash-order-foot small,.dash-shipment,.dash-stats .stat-lbl{font-size:12px;line-height:1.5}
+ #vr-search{min-height:48px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-family:inherit;color:var(--ink);width:100%}
+ .toggle::after{content:'';position:absolute;inset:-12px -4px}
+ #coupon-form-wrap{padding:20px 16px!important}
+}
 .tracking-actions a[hidden]{display:none}
 .tracking-actions .btn{min-height:40px;background:#edf3e9;color:#284821}
 .dash-shipment{margin-top:12px;font-size:11px;line-height:1.5;color:#405b34}
+
+/* Telefoon: compacte voorraadrij (foto · naam + competitie · schakelaar) i.p.v. gelabelde stapel */
+.pf-reset{background:var(--bg);border:1px solid var(--line);color:var(--ink2)}
+@media(max-width:600px){
+ #view-voorraad #vr-tbody tr{display:grid!important;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"img name tog" "img league tog";column-gap:12px;row-gap:2px;align-items:center;padding:12px!important}
+ #view-voorraad #vr-tbody td{display:block!important;padding:0!important;border:0!important;text-align:left!important}
+ #view-voorraad #vr-tbody td::before{content:none!important;display:none!important}
+ #view-voorraad #vr-tbody td:nth-child(1){grid-area:img}
+ #view-voorraad #vr-tbody td:nth-child(2){grid-area:name;font-size:14px;line-height:1.35;align-self:end}
+ #view-voorraad #vr-tbody td:nth-child(3){grid-area:league;font-size:13px;align-self:start}
+ #view-voorraad #vr-tbody td:nth-child(4){grid-area:tog}
+ /* Statusfilters bestellingen: één regel, horizontaal scrollen */
+ #view-orders .filter-bar .fpill{white-space:nowrap;flex:0 0 auto}
+ /* Filters wissen: rustige tekstknop i.p.v. een blok dat op een invoerveld lijkt */
+ #view-products .pf-reset{align-self:flex-start;background:none;border:0;padding:0 2px;min-height:44px;color:var(--ink2);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+}
+@media(max-width:600px){
+ /* Productfilters: geen kader eromheen; "535 producten" links en "Filters wissen" rechts op één regel */
+ #view-products>.products-filters{border:0;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;row-gap:4px}
+ #view-products>.products-filters .pf-search,#view-products>.products-filters .admin-list-options{flex:1 1 100%}
+ #view-products>.products-filters .products-count{order:5;font-size:13px}
+ #view-products>.products-filters .pf-reset{order:6;align-self:center}
+}
+/* Bestelregel: eerst wat er besteld is, daarna de link naar de catalogus */
+.od-product-link{display:block;margin:8px 0 0;width:max-content}
+@media(max-width:600px){
+ /* Kortingscodes: Type en Aanmaakdatum weg op telefoon (waarde zegt al % of €) */
+ #view-coupons #coupons-body td:nth-child(2),#view-coupons #coupons-body td:nth-child(6){display:none!important}
+}

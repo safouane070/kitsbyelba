@@ -369,13 +369,14 @@
   .collection-page .collection-layout{display:block}
   .collection-page .collection-sidebar{display:block;position:static}
   .shop-refine-wrap{
+    visibility:hidden;
     position:fixed;left:0;top:0;bottom:0;width:min(88vw,380px);max-width:100%;
     background:#f8f6f1;z-index:var(--z-drawer);transform:translateX(-102%);
     transition:transform .28s cubic-bezier(.22,.61,.36,1);
     overflow:auto;padding:0 0 24px;
   }
   /* schaduw alleen als open: dicht lekte hij als grijze rand aan de linkerkant in beeld */
-  .shop-refine-wrap.on{transform:translateX(0);box-shadow:0 12px 34px rgba(0,0,0,.24)}
+  .shop-refine-wrap.on{visibility:visible;transform:translateX(0);box-shadow:0 12px 34px rgba(0,0,0,.24)}
   .shop-filter-drawer-head{
     display:flex;align-items:center;justify-content:space-between;
     padding:18px 16px 14px;border-bottom:1px solid #ddd5c9;position:sticky;top:0;background:#f8f6f1;z-index:2;

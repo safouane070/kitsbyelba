@@ -200,7 +200,7 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
     <span class="sh-count" id="shopCount">Laden…</span>
   </div>
   <div class="shop-toolbar">
-    <button type="button" class="shop-mobile-filter-btn" onclick="toggleShopRefinePanel()">Filters</button>
+    <button type="button" class="shop-mobile-filter-btn" aria-expanded="false" aria-controls="shopRefineWrap" onclick="toggleShopRefinePanel()">Filters</button>
     <select class="fselect shop-sort" id="shopSort" aria-label="Sorteren" onchange="currentSortMode=this.value;renderGrid()"><option value="featured">Aanbevolen</option><option value="price_asc">Prijs laag–hoog</option><option value="price_desc">Prijs hoog–laag</option></select>
     <div class="shop-view-toggle" role="group" aria-label="Productweergave">
       <button type="button" class="shop-view-btn on" id="shopViewGridBtn" aria-label="Rasterweergave" onclick="setShopCardView('grid')">▦</button>
@@ -517,6 +517,9 @@ Promise.all([
   applyPromoTextsFromConfig();
   applySeoFromConfig('shop.html');
   PRODUCTS = products;
+  if (document.getElementById('navSearchModal')?.classList.contains('on')) {
+    renderNavSearchSuggestions(document.getElementById('navSearchInput')?.value || '');
+  }
   if (window.__kbeProductsApiFailed) {
     showToast('Shirts laden lukt even niet. Vernieuw de pagina over een moment.');
   }
@@ -848,7 +851,7 @@ function renderGrid(cat = currentFilterCat) {
           ? `<img src="${productThumbSrc(p.image || p.image2 || p.image3)}" data-full="${productImgSrc(p.image || p.image2 || p.image3)}" alt="${esc(p.name)}" loading="lazy" decoding="async" width="320" height="400" onerror="thumbErr(this)">`
           : `<div class="pnoimg"><span class="icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4 4l4-2 4 2 4-2 4 2v4l-3 1v11H7V9L4 8z"></path></svg></span><span>Foto volgt</span></div>`}
         ${members.length === 1 ? kitPrintHtml(nm) : ''}
-        <button type="button" class="pwish-btn ${isWishlisted(p.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)" aria-label="Wishlist">♥</button>
+        <button type="button" class="pwish-btn ${isWishlisted(p.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)" aria-pressed="${isWishlisted(p.id)}" aria-label="${isWishlisted(p.id) ? 'Verwijderen uit wishlist' : 'Toevoegen aan wishlist'}">♥</button>
         ${['new','hot'].includes(String(p.badge || '').toLowerCase())
           ? `<span class="pbadge ${String(p.badge).toLowerCase()}">${String(p.badge).toLowerCase() === 'new' ? 'Nieuw' : 'Populair'}</span>`
           : ''}
@@ -875,19 +878,32 @@ function renderGrid(cat = currentFilterCat) {
   updateShopHeroLede();
 }
 
+let shopFilterOpener = null;
 function toggleShopRefinePanel() {
   const panel = document.getElementById('shopRefinePanel');
   const btn = document.getElementById('shopRefineToggle');
   const wrap = document.getElementById('shopRefineWrap');
   const bg = document.getElementById('shopFilterBg');
   if (!panel || !btn) return;
-  const next = !panel.classList.contains('is-open');
+  const mobile = window.matchMedia('(max-width: 960px)').matches;
+  const next = mobile ? !wrap?.classList.contains('on') : !panel.classList.contains('is-open');
+  if (!next) { closeShopRefinePanel(); return; }
+  // Safari does not focus buttons on pointer click; keep the actual trigger.
+  shopFilterOpener = mobile ? document.querySelector('.shop-mobile-filter-btn') : document.activeElement;
   panel.classList.toggle('is-open', next);
   btn.setAttribute('aria-expanded', next ? 'true' : 'false');
   if (wrap) wrap.classList.toggle('on', next);
   if (bg) bg.classList.toggle('on', next);
-  if (window.matchMedia('(max-width: 960px)').matches) {
+  const mobileBtn = document.querySelector('.shop-mobile-filter-btn');
+  if (mobileBtn) mobileBtn.setAttribute('aria-expanded', String(next));
+  if (mobile) {
     document.documentElement.style.overflow = next ? 'hidden' : '';
+    if (wrap) {
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.setAttribute('aria-label', 'Filters');
+      wrap.querySelector('.shop-filter-close')?.focus({preventScroll:true});
+    }
   }
 }
 
@@ -896,16 +912,36 @@ function closeShopRefinePanel() {
   const btn = document.getElementById('shopRefineToggle');
   const wrap = document.getElementById('shopRefineWrap');
   const bg = document.getElementById('shopFilterBg');
+  const mobile = window.matchMedia('(max-width: 960px)').matches;
+  if (!wrap?.classList.contains('on') && (mobile || !panel?.classList.contains('is-open'))) return;
   if (panel) panel.classList.remove('is-open');
   if (btn) btn.setAttribute('aria-expanded', 'false');
   if (wrap) wrap.classList.remove('on');
+  wrap.removeAttribute('role');
+  wrap.removeAttribute('aria-modal');
+  wrap.removeAttribute('aria-label');
+  document.querySelector('.shop-mobile-filter-btn')?.setAttribute('aria-expanded', 'false');
   if (bg) bg.classList.remove('on');
   document.documentElement.style.overflow = '';
+  if (shopFilterOpener?.isConnected) shopFilterOpener.focus({preventScroll:true});
+  shopFilterOpener = null;
 }
 
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeShopRefinePanel();
+  const wrap = document.getElementById('shopRefineWrap');
+  if (event.key !== 'Tab' || !wrap?.classList.contains('on') || !window.matchMedia('(max-width: 960px)').matches) return;
+  const items = [...wrap.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled]), a[href]')]
+    .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  const first = items[0], last = items[items.length - 1];
+  if (!first) return;
+  if (!wrap.contains(document.activeElement) || (!event.shiftKey && document.activeElement === last)) {
+    event.preventDefault(); first.focus();
+  } else if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault(); last.focus();
+  }
 });
+window.matchMedia('(max-width: 960px)').addEventListener('change', closeShopRefinePanel);
 
 function updateShopRefineUI() {
   const badge = document.getElementById('shopRefineBadge');

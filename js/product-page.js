@@ -873,10 +873,20 @@ function addToCart(){
   const bar = document.querySelector('.sticky');
   const btn = document.getElementById('addBtn');
   if (!bar || !btn) return;
-  if (!('IntersectionObserver' in window)) { bar.classList.add('on'); return; }
-  new IntersectionObserver(([e]) => {
-    bar.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0);
-  }).observe(btn);
+  const recommendations = document.querySelector('.reco');
+  const sync = () => {
+    const afterOrderButton = btn.getBoundingClientRect().bottom < 0;
+    const beforeRecommendations = !recommendations || getComputedStyle(recommendations).display === 'none'
+      || recommendations.getBoundingClientRect().top >= innerHeight;
+    bar.classList.toggle('on', afterOrderButton && beforeRecommendations);
+  };
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(sync);
+    observer.observe(btn);
+    if (recommendations) observer.observe(recommendations);
+  } else window.addEventListener('scroll', sync, {passive:true});
+  window.addEventListener('resize', sync);
+  sync();
 })();
 
 // Maattabel-venster: klik op de achtergrond sluit het (Escape en ✕ doet <dialog> zelf)
@@ -1152,20 +1162,19 @@ function pdpRemove(idx){
   renderPdpCart();
 }
 
+let recoCurrentId = null, recoCurrentProducts = [];
 function renderReco(){
-  const score = (x) => {
-    let s = kitFamilyKey(x) === kitFamilyKey(P) ? 100 : 0;
-    if (x.cat && P.cat && x.cat === P.cat) s += 3;
-    if (x.league && P.league && x.league === P.league) s += 2;
-    if (x.badge === 'hot') s += 1;
-    return s;
-  };
-  const list = PRODUCTS
-    .filter(x=>x.id!==P.id)
-    .map(x=>({x,s:score(x)}))
-    .sort((a,b)=> b.s - a.s || a.x.price - b.x.price)
-    .map(v=>v.x)
-    .slice(0, 10);
+  if (recoCurrentId !== P.id) {
+    let browsing = {};
+    try { browsing = JSON.parse(sessionStorage.getItem('kbe_recommendations') || '{}') || {}; } catch (_) {}
+    const seed = browsing.seed || Math.random().toString(36).slice(2);
+    const recent = Array.isArray(browsing.recent) ? browsing.recent : [];
+    recoCurrentProducts = kitRecommendations(P, PRODUCTS, {seed, recent});
+    recoCurrentId = P.id;
+    const shown = recoCurrentProducts.slice(0, 4).map(kitFamilyKey);
+    try { sessionStorage.setItem('kbe_recommendations', JSON.stringify({seed, recent:[...recent.filter(k=>!shown.includes(k)), ...shown].slice(-12)})); } catch (_) {}
+  }
+  const list = recoCurrentProducts;
   const recoEl = document.querySelector('.reco');
   const track = document.getElementById('reco');
   if (!track) return;
@@ -1174,7 +1183,6 @@ function renderReco(){
     return;
   }
   if (recoEl) recoEl.style.display = '';
-  const priceNl = (n) => eur(Number(n)).replace('.', ',');
   track.innerHTML = list.map(x=>{
     const safeName = escHtml(x.name);
     const slug = encodeURIComponent(shareSlug(x));
@@ -1184,7 +1192,7 @@ function renderReco(){
       : '';
     return `<a class="card" href="product.php?slug=${slug}">
       <div class="cimg${hasImg ? '' : ' cimg--empty'}">${imgTag}</div>
-      <div class="ctxt"><div class="cn">${safeName}</div><div class="cp">${eur(x.price)}</div></div>
+      <div class="ctxt"><div class="cn">${safeName}</div><div class="cp">${eur(kitStartingPrice(x, CONFIG.customPrintingPrice ?? 5))}</div></div>
     </a>`;
   }).join('');
   bindRecoCardImages(list);
@@ -1251,7 +1259,7 @@ function fitRecoCards(){
   const gap = 16, ideal = 268;
   const n = Math.floor((vp.clientWidth + gap) / (ideal + gap));
   const cards = vp.querySelectorAll('.reco-track .card');
-  const w = n >= 2 ? (vp.clientWidth - (n - 1) * gap) / n : 0;
+  const w = window.matchMedia('(max-width:600px)').matches ? 0 : n >= 2 ? (vp.clientWidth - (n - 1) * gap) / n : 0;
   cards.forEach(c => { c.style.width = w ? w + 'px' : ''; c.style.maxWidth = w ? 'none' : ''; });
 }
 

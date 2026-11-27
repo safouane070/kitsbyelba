@@ -67,6 +67,9 @@ Promise.all([
   applyPromoTextsFromConfig();
   applySeoFromConfig('index.html');
   PRODUCTS = products;
+  if (document.getElementById('navSearchModal')?.classList.contains('on')) {
+    renderNavSearchSuggestions(document.getElementById('navSearchInput')?.value || '');
+  }
   if (window.__kbeProductsApiFailed) {
     showToast('Shirts laden lukt even niet. Vernieuw de pagina over een moment.');
   }
