@@ -1256,11 +1256,13 @@ function updateRecoArrows(){
 function fitRecoCards(){
   const vp = document.getElementById('recoViewport');
   if (!vp) return;
-  const gap = 16, ideal = 268;
-  const n = Math.floor((vp.clientWidth + gap) / (ideal + gap));
-  const cards = vp.querySelectorAll('.reco-track .card');
-  const w = window.matchMedia('(max-width:600px)').matches ? 0 : n >= 2 ? (vp.clientWidth - (n - 1) * gap) / n : 0;
-  cards.forEach(c => { c.style.width = w ? w + 'px' : ''; c.style.maxWidth = w ? 'none' : ''; });
+  const track = vp.querySelector('.reco-track');
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 16;
+  // Telefoon: kaarten vanaf ~150px, dus twee hele kaarten naast elkaar; groter scherm: ~268px per kaart
+  const ideal = window.matchMedia('(max-width:600px)').matches ? 150 : 268;
+  const n = Math.max(1, Math.floor((vp.clientWidth + gap) / (ideal + gap)));
+  const w = (vp.clientWidth - (n - 1) * gap) / n;
+  vp.querySelectorAll('.reco-track .card').forEach(c => { c.style.width = w + 'px'; c.style.maxWidth = 'none'; });
 }
 
 let __recoSliderBound = false;
@@ -1270,15 +1272,14 @@ function initRecoSlider(){
   const next = document.getElementById('recoNext');
   if (!vp || !prev || !next) return;
 
-  const gap = 16;
-
+  // Elke klik schuift precies één kaart, vanaf de dichtstbijzijnde kaartrand
   function go(dir){
     const cards = vp.querySelectorAll('.reco-track .card');
     if (!cards.length) return;
+    const gap = parseFloat(getComputedStyle(vp.querySelector('.reco-track')).columnGap) || 16;
     const maxScroll = Math.max(0, vp.scrollWidth - vp.clientWidth);
-    const w = cards[0].getBoundingClientRect().width;
-    const step = w + gap;
-    let target = vp.scrollLeft + dir * step;
+    const step = cards[0].getBoundingClientRect().width + gap;
+    let target = (Math.round(vp.scrollLeft / step) + dir) * step;
     target = Math.max(0, Math.min(maxScroll, target));
     if (typeof kbeScrollElementTo === 'function') {
       kbeScrollElementTo(vp, target, 0, true);

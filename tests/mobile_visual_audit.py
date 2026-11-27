@@ -58,11 +58,13 @@ async def main():
             await snap(f'product-{width}-recommendations', '.reco')
             await page.locator('.reco').screenshot(path=str(OUT / f'product-{width}-recommendations-section.png'))
             if width <= 600:
-                geometry = await page.locator('#recoViewport').evaluate('''el=>({
-                  width:el.clientWidth,scroll:el.scrollWidth,
-                  cards:[...el.querySelectorAll('.card')].filter(c=>getComputedStyle(c).display!=='none')
-                    .map(c=>{const r=c.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};})})''')
-                if geometry['scroll'] > geometry['width'] + 1 or len(geometry['cards']) != 4 or abs(geometry['cards'][0]['y']-geometry['cards'][1]['y']) > 1:
+                # Slider: alleen hele kaarten in beeld (minstens twee), geen halve kaart, en er valt te vegen
+                geometry = await page.locator('#recoViewport').evaluate('''el=>{const v=el.getBoundingClientRect();
+                  const inView=[...el.querySelectorAll('.card')].map(c=>c.getBoundingClientRect()).filter(r=>r.right>v.left+1&&r.left<v.right-1);
+                  return {width:el.clientWidth,scroll:el.scrollWidth,
+                    full:inView.filter(r=>r.left>=v.left-1&&r.right<=v.right+1).length,
+                    partial:inView.filter(r=>r.left<v.left-1||r.right>v.right+1).length};}''')
+                if geometry['full'] < 2 or geometry['partial'] or geometry['scroll'] <= geometry['width']:
                     recommendation_defects.append({'width': width, **geometry})
 
         # PHP's CLI and Apache use the same local session storage. The generated

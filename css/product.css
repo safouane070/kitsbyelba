@@ -386,12 +386,12 @@ a.pdp-line-name:hover{color:var(--accent)}
   .thumbs{grid-template-columns:repeat(4,1fr)}
   .reco{padding:24px 0 8px;border:0;background:transparent}
   .reco-h{text-align:left;font-size:20px;letter-spacing:-.02em;margin-bottom:16px}
+  /* Telefoon: slider zonder pijlen — vegen, per veeg één kaart; breedte zet fitRecoCards (zoveel hele kaarten als passen) */
   .reco-strip{display:block}
   .reco-arr{display:none}
-  .reco-viewport{overflow:visible;container-type:normal;background:transparent;border-radius:0}
-  .reco-track{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;padding:0}
-  .reco-track .card{width:auto;max-width:none;min-width:0;border-radius:12px;box-shadow:none}
-  .reco-track .card:nth-child(n+5){display:none}
+  .reco-viewport{background:transparent;border-radius:0;scroll-snap-type:x mandatory;scroll-padding-inline:0}
+  .reco-track{gap:12px;padding:0 0 4px}
+  .reco-track .card{border-radius:12px;box-shadow:none;scroll-snap-stop:always}
   .reco-track .ctxt{padding:12px;gap:10px}
   .reco-track .cn{font-size:14px;line-height:1.4;min-height:2.8em}
   .reco-track .cp{font-size:18px}
