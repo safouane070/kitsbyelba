@@ -29,7 +29,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['prepare', 'publish'])
     parser.add_argument('--backup', required=True)
+    parser.add_argument('--files', help='Komma-gescheiden lijst; standaard de vaste FILES-lijst')
     args = parser.parse_args()
+    files = [f.strip() for f in args.files.split(',') if f.strip()] if args.files else FILES
     backup = Path(args.backup).resolve()
     if not backup.is_relative_to(ROOT / '.impeccable'):
         raise SystemExit('Backup must be inside the project .impeccable directory.')
@@ -50,6 +52,32 @@ def main():
     site = next(s for s in sites if s['domain'] == DOMAIN)
     username = site['username']
 
+    def live_bytes(path):
+        # Het content-endpoint weigert sommige typen (bv. SVG, HTTP 422): dan de publieke URL lezen
+        try:
+            return remote(path)
+        except urllib.error.HTTPError as error:
+            if error.code != 422:
+                raise
+            url = f'https://{DOMAIN}/' + urllib.parse.quote(path) + '?nc=' + datetime.now(timezone.utc).strftime('%H%M%S%f')
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 KitsByElbaa-Deployment/1.0', 'Cache-Control': 'no-cache'})
+            try:
+                with urllib.request.urlopen(req, timeout=45) as response:
+                    return response.read()
+            except urllib.error.HTTPError as public_error:
+                if public_error.code == 404:
+                    raise urllib.error.HTTPError(url, 404, 'missing', None, None)
+                raise
+
+    def remote_or_none(path):
+        # Nieuw bestand (bestaat live nog niet): None i.p.v. een fout
+        try:
+            return live_bytes(path)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                return None
+            raise
+
     def remote(path):
         query = urllib.parse.urlencode({'path': path, 'max_lines': 5000})
         value = api(f'/accounts/{username}/domains/{DOMAIN}/files/content?{query}')
@@ -69,16 +97,17 @@ def main():
         backup.mkdir(parents=True, exist_ok=True)
         manifest = {'domain': DOMAIN, 'username': username,
                     'prepared_at': datetime.now(timezone.utc).isoformat(), 'files': []}
-        for path in FILES:
-            content = remote(path)
-            target = backup / 'before' / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(content)
+        for path in files:
+            content = remote_or_none(path)
+            if content is not None:
+                target = backup / 'before' / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(content)
             local = (ROOT / path).read_bytes()
-            entry = {'path': path, 'before_sha256': digest(content),
+            entry = {'path': path, 'before_sha256': digest(content) if content is not None else None,
                      'after_sha256': digest(local), 'changed': content != local}
             manifest['files'].append(entry)
-            print(('UPDATE ' if entry['changed'] else 'SAME   ') + path, flush=True)
+            print(('NEW    ' if content is None else 'UPDATE ' if entry['changed'] else 'SAME   ') + path, flush=True)
         (backup / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
         print('PREPARED', sum(f['changed'] for f in manifest['files']), 'files; backup:', backup)
         return
@@ -89,7 +118,8 @@ def main():
     changes = [f for f in manifest['files'] if f['changed']]
     for item in changes:
         path = item['path']
-        if digest(remote(path)) != item['before_sha256']:
+        live = remote_or_none(path)
+        if (digest(live) if live is not None else None) != item['before_sha256']:
             raise RuntimeError(f'Concurrent live edit detected: {path}. No files uploaded yet.')
         if digest((ROOT / path).read_bytes()) != item['after_sha256']:
             raise RuntimeError(f'Local file changed after review: {path}.')
@@ -115,7 +145,7 @@ def main():
         with urllib.request.urlopen(patch, timeout=45) as response:
             if response.status != 204 or int(response.headers.get('Upload-Offset', -1)) != len(content):
                 raise RuntimeError(f'TUS incomplete upload for {path}.')
-        if digest(remote(path)) != item['after_sha256']:
+        if digest(live_bytes(path)) != item['after_sha256']:
             raise RuntimeError(f'Remote verification failed for {path}.')
         item['verified'] = True
         (backup / 'publication.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
