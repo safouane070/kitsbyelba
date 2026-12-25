@@ -77,6 +77,9 @@ if ($pdpId > 0) {
         }
     } catch (Throwable $e) {
         $pdpDbError = true; // DB tijdelijk weg: geen 404 geven, pagina probeert het client-side
+        $seoCanonical = '';
+        http_response_code(503); // zoekmachines komen terug en bewaren de oude versie
+        header('Retry-After: 120');
     }
 }
 // Onbekend of uitgeschakeld product: echte 404 + noindex, zodat Google oude links opruimt
@@ -265,7 +268,7 @@ if ($seoImage !== '') {
   </div>
 
   <div class="sections">
-    <section class="sec kit-info-detail"<?= $pdpDescFull === '' ? ' hidden' : '' ?>><h2><?= str_starts_with($pdpDescFull, 'Wassen') ? 'Wasvoorschrift' : 'Productomschrijving' ?></h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></section>
+    <section class="sec kit-info-detail"<?= $pdpDescFull === '' ? ' hidden' : '' ?>><h2><?= str_starts_with($pdpDescFull, 'Wassen') ? 'Wasvoorschrift' : 'Productomschrijving' ?></h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '' ?></p></section>
 <?php
     // Zelfde terugvalteksten als kbeProductDetails() in js/cart-shared.js
     $pdpInfo = static fn(string $k): string => trim((string)($row[$k] ?? ''));

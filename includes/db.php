@@ -21,7 +21,9 @@ function kits_pdo(array $cfg, bool $withDb = true): PDO
     $dsn  = 'mysql:host=' . $host
           . ($withDb && $name !== '' ? ';dbname=' . $name : '')
           . ';charset=utf8mb4';
-    return new PDO(
+    // Eén verbinding per verzoek: de hosting staat maar weinig gelijktijdige verbindingen toe.
+    static $open = [];
+    return $open[$dsn] ??= new PDO(
         $dsn,
         (string)($cfg['db_user'] ?? ''),
         (string)($cfg['db_pass'] ?? ''),
