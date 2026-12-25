@@ -7,6 +7,7 @@ and verifies the exact remote content. Credentials stay in memory.
 import argparse
 import hashlib
 import json
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -19,6 +20,22 @@ FILES = ['css/footer.css', 'css/pages-shared.css', 'css/shop.css',
          'js/home.js', 'js/shop-core.js', 'product.php', 'shop.html',
          'account.php', 'index.html', 'css/product.css']
 API = 'https://developers.hostinger.com/api/hosting/v1'
+
+
+_open = urllib.request.urlopen
+
+
+def urlopen(request, timeout=45):
+    # Hostinger begrenst het aantal verzoeken (429): wachten en opnieuw proberen.
+    for attempt in range(8):
+        try:
+            return _open(request, timeout=timeout)
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 7:
+                raise
+            wait = int(error.headers.get('Retry-After') or 0) or min(120, 10 * 2 ** attempt)
+            print(f'  429: {wait}s wachten', flush=True)
+            time.sleep(wait)
 
 
 def digest(content):
@@ -44,7 +61,7 @@ def main():
             'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
             'User-Agent': 'Mozilla/5.0 KitsByElbaa-Deployment/1.0',
             'Content-Type': 'application/json'})
-        with urllib.request.urlopen(req, timeout=45) as response:
+        with urlopen(req, timeout=45) as response:
             value = json.load(response)
             return value.get('data', value)
 
@@ -62,7 +79,7 @@ def main():
             url = f'https://{DOMAIN}/' + urllib.parse.quote(path) + '?nc=' + datetime.now(timezone.utc).strftime('%H%M%S%f')
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 KitsByElbaa-Deployment/1.0', 'Cache-Control': 'no-cache'})
             try:
-                with urllib.request.urlopen(req, timeout=45) as response:
+                with urlopen(req, timeout=45) as response:
                     return response.read()
             except urllib.error.HTTPError as public_error:
                 if public_error.code == 404:
@@ -137,12 +154,12 @@ def main():
         url = upload['url'].rstrip('/') + '/' + urllib.parse.quote(path, safe='/') + '?override=true'
         create = urllib.request.Request(url, data=b'', method='POST', headers={
             **headers, 'Upload-Length': str(len(content))})
-        with urllib.request.urlopen(create, timeout=45) as response:
+        with urlopen(create, timeout=45) as response:
             if response.status != 201:
                 raise RuntimeError(f'TUS create failed for {path}.')
         patch = urllib.request.Request(url, data=content, method='PATCH', headers={
             **headers, 'Content-Type': 'application/offset+octet-stream'})
-        with urllib.request.urlopen(patch, timeout=45) as response:
+        with urlopen(patch, timeout=45) as response:
             if response.status != 204 or int(response.headers.get('Upload-Offset', -1)) != len(content):
                 raise RuntimeError(f'TUS incomplete upload for {path}.')
         if digest(live_bytes(path)) != item['after_sha256']:

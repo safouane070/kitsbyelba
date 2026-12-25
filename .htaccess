@@ -112,6 +112,7 @@ RewriteRule ^uploads/products/cut/(.+\.webp)$ uploads/products/thumbs/$1 [L]
   RewriteRule ^ voorraad? [R=301,L]
   # Category landing pages (real dedicated page files, same shop styling)
   RewriteRule ^shirts/?$ shirts.php [L,QSA,NC]
+  RewriteRule ^voetbalshirts-met-naam-en-nummer/?$ voetbalshirts-met-naam-en-nummer.php [L,QSA,NC]
   RewriteRule ^sets/?$ sets.php [L,QSA,NC]
   RewriteRule ^hemdsetjes/?$ hemdsetjes.php [L,QSA,NC]
   RewriteRule ^retro/?$ retro.php [L,QSA,NC]

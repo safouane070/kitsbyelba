@@ -27,7 +27,7 @@ $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
 if ($pdpId > 0) {
     try {
         $pdoSeo = kits_pdo($cfg);
-        $st = $pdoSeo->prepare('SELECT id, name, description, image, image2, image3, image_order, price, stock, stock_sizes, in_voorraad FROM products WHERE id = ? AND active = 1 LIMIT 1');
+        $st = $pdoSeo->prepare('SELECT id, name, description, image, image2, image3, image_order, price, stock, stock_sizes, in_voorraad, fit_info, size_advice, material_info, shipping_info, care_instructions FROM products WHERE id = ? AND active = 1 LIMIT 1');
         $st->execute([$pdpId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if ($row) {
@@ -58,7 +58,7 @@ if ($pdpId > 0) {
                     if ($publicBase !== '') { $seoImage = $publicBase . '/' . $pdpImgSrc; }
                     // Zelfde keuze als pdpShow(): vrijstaande versie als die bestaat.
                     $cut = 'uploads/products/cut/' . pathinfo($img, PATHINFO_FILENAME) . '.webp';
-                    if (is_file(__DIR__ . '/' . $cut)) { $pdpImgSrc = $cut . '?v=4'; }
+                    if (is_file(__DIR__ . '/' . $cut)) { $pdpImgSrc = $cut . '?v=5'; }
                 }
             }
             if ($publicBase !== '') {
@@ -266,11 +266,23 @@ if ($seoImage !== '') {
 
   <div class="sections">
     <section class="sec kit-info-detail"<?= $pdpDescFull === '' ? ' hidden' : '' ?>><h2><?= str_starts_with($pdpDescFull, 'Wassen') ? 'Wasvoorschrift' : 'Productomschrijving' ?></h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></section>
-    <section class="sec kit-info-detail"><h2>Pasvorm</h2><p id="sFit">—</p></section>
-    <section class="sec kit-info-detail"><h2>Maatadvies</h2><p id="sSizeAdvice">—</p></section>
-    <section class="sec kit-info-detail"><h2>Materiaal</h2><p id="sMaterial">—</p></section>
-    <section class="sec kit-info-detail"><h2>Verzending</h2><p id="sShipping">—</p></section>
-    <section class="sec kit-info-detail"><h2>Verzorging</h2><p id="sCare">—</p></section>
+<?php
+    // Zelfde terugvalteksten als kbeProductDetails() in js/cart-shared.js
+    $pdpInfo = static fn(string $k): string => trim((string)($row[$k] ?? ''));
+    $pdpShip = $pdpInfo('shipping_info');
+    if ($pdpShip === '' && !empty($row)) {
+        $pdpShip = (int)$row['in_voorraad'] === 1 ? 'Dit shirt is op voorraad. Levering: 1–2 werkdagen.' : 'Dit shirt is een nabestelling. Levering: 7–12 werkdagen.';
+    }
+    $pdpSections = [
+        'sFit' => ['Pasvorm', $pdpInfo('fit_info')],
+        'sSizeAdvice' => ['Maatadvies', $pdpInfo('size_advice') ?: 'Twijfel je over je maat? De maattabel geeft per maat de lengte en het gewicht.'],
+        'sMaterial' => ['Materiaal', $pdpInfo('material_info')],
+        'sShipping' => ['Verzending', $pdpShip],
+        'sCare' => ['Verzorging', $pdpInfo('care_instructions')],
+    ];
+    foreach ($pdpSections as $pdpKey => [$pdpHead, $pdpText]): ?>
+    <section class="sec kit-info-detail"<?= $pdpText === '' ? ' hidden' : '' ?>><h2><?= $pdpHead ?></h2><p id="<?= $pdpKey ?>"><?= htmlspecialchars($pdpText, ENT_QUOTES, 'UTF-8') ?></p><?php if ($pdpKey === 'sSizeAdvice'): ?><p><a href="maattabel.php">Bekijk de maattabel</a> · <a href="faq.php">Levertijd en vragen</a></p><?php endif; ?></section>
+<?php endforeach; ?>
   </div>
 
   <div class="reco">

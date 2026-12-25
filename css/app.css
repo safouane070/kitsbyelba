@@ -741,3 +741,22 @@ img[src*="/cut/"]{object-fit:contain!important;filter:drop-shadow(0 8px 10px rgb
 
 /* Tekstlinks op de telefoon: ruim genoeg om aan te tikken */
 @media (max-width:760px){a#backLink,a#kitCustomRequest,a.featured-link,a.social-follow,.pdp-trust-row a{display:inline-flex;align-items:center;min-height:40px}}
+
+/* Links in lopende infotekst zichtbaar houden */
+.seo-content-inner p a,.kit-info-detail p a,.info-page p a{text-decoration:underline;text-underline-offset:3px;color:inherit}
+
+/* Lijstweergave: foto links, gegevens ernaast */
+#grid.pgrid-view-list{grid-template-columns:minmax(0,1fr) !important;gap:10px;max-width:860px}
+#grid.pgrid-view-list .pcard{display:flex;flex-direction:row;align-items:stretch}
+#grid.pgrid-view-list .pimg-wrap{flex:0 0 clamp(120px,32%,180px);width:auto;align-self:center}
+#grid.pgrid-view-list .pbody{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+#grid.pgrid-view-list .kit-print,#grid.pgrid-view-list .kflip{display:none}
+
+/* Lopende tekst op infopagina's: lucht tussen de kopjes */
+.info-page h2{margin:28px 0 8px;font-size:20px}
+.info-page h2+p{margin:0;line-height:1.7;max-width:65ch}
+.pdp-trust-row{align-items:center}
+
+/* De foto lag over de linkerpijl heen */
+.garr{z-index:2}
+#grid.pgrid-view-list .pwish-btn{top:auto;bottom:6px;right:6px}

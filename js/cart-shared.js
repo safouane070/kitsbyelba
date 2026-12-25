@@ -58,7 +58,7 @@ function kbeProductDetails(product, version = 'fan') {
   const delivery = !available ? 'Deze uitvoering is momenteel uitverkocht.' : Number(product.in_voorraad) === 1 ? 'Dit shirt is op voorraad. Levering: 1–2 werkdagen.' : 'Dit shirt is een nabestelling. Levering: 7–12 werkdagen.';
   const specificShipping = clean(product.shipping_info);
   return {
-    sDesc:clean(String(product.description || '').replace(/Het [^.]*tenue straalt[\s\S]*?vertegenwoordigen\./, '')), sFit:clean(product.fit_info), sSizeAdvice:clean(product.size_advice), sMaterial:clean(product.material_info),
+    sDesc:clean(String(product.description || '').replace(/Het [^.]*tenue straalt[\s\S]*?vertegenwoordigen\./, '')), sFit:clean(product.fit_info), sSizeAdvice:clean(product.size_advice) || 'Twijfel je over je maat? De maattabel geeft per maat de lengte en het gewicht.', sMaterial:clean(product.material_info),
     sShipping:available ? (specificShipping || delivery) : delivery,
     sCare:clean(product.care_instructions)
   };

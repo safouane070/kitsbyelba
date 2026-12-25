@@ -196,5 +196,5 @@ function kitAnotherNameHref(product, line) {
 
 /** Pad van de vrijstaande versie (tools/cutout_products.py); andere bronnen ongemoeid. */
 function kitCutoutSrc(full) {
-  return /^uploads\/products\//.test(full) ? 'uploads/products/cut/' + full.split('/').pop().replace(/\.[^.]+$/, '') + '.webp?v=4' : full;
+  return /^uploads\/products\//.test(full) ? 'uploads/products/cut/' + full.split('/').pop().replace(/\.[^.]+$/, '') + '.webp?v=5' : full;
 }

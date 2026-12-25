@@ -313,6 +313,7 @@ $__tabOn = static fn(string $t): string => ($t === ($__tabType === 'wishlist' ||
 <section class="seo-content" aria-label="Over deze collectie">
   <div class="seo-content-inner">
     <?= $__seoContent /* vaste, vertrouwde HTML uit $__seoMap — geen user-input */ ?>
+    <p><a href="voetbalshirts-met-naam-en-nummer">Naam en nummer</a> · <a href="maattabel.php">Maattabel</a> · <a href="faq.php">Veelgestelde vragen</a> · <a href="voorraad">Op voorraad</a></p>
   </div>
 </section>
 <?php endif; ?>
@@ -848,7 +849,7 @@ function renderGrid(cat = currentFilterCat) {
     <div class="pcard card-enter" style="animation-delay:${Math.min(idx * 35, 280)}ms">
       <div class="pimg-wrap">
         ${(p.image || p.image2 || p.image3)
-          ? cardPhotoHtml(p, 'width="320" height="400"')
+          ? cardPhotoHtml(p, 'width="320" height="400"' + (idx < 2 ? ' loading="eager" fetchpriority="high"' : ''))
           : `<div class="pnoimg"><span class="icon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4 4l4-2 4 2 4-2 4 2v4l-3 1v11H7V9L4 8z"></path></svg></span><span>Foto volgt</span></div>`}
         ${members.length === 1 ? kitPrintHtml(nm) : ''}
         <button type="button" class="pwish-btn ${isWishlisted(p.id) ? 'on' : ''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)" aria-pressed="${isWishlisted(p.id)}" aria-label="${isWishlisted(p.id) ? 'Verwijderen uit wishlist' : 'Toevoegen aan wishlist'}">♥</button>

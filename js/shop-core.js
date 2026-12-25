@@ -209,7 +209,7 @@ function productThumbSrc(file) {
   const full = productImgSrc(file);
   if (!full || /^https?:\/\//i.test(full)) return full;
   const base = full.split('/').pop().replace(/\.[^.]+$/, '');
-  return 'uploads/products/cut/' + base + '.webp?v=4';
+  return 'uploads/products/cut/' + base + '.webp?v=5';
 }
 
 // onerror voor thumb-<img>: probeer eerst de volle foto (data-full), verberg daarna.
@@ -227,7 +227,7 @@ function thumbErr(el) {
 function cardPhotoHtml(p, attrs) {
   const faces = productFaces(p);
   const img = (file, extra) => `<img ${extra} data-full="${esc(productImgSrc(file))}" decoding="async" onerror="thumbErr(this)">`;
-  const main = img(faces[0], `class="face-main" src="${esc(productThumbSrc(faces[0]))}" alt="${esc(p.name)}" loading="lazy" ${attrs || ''}`);
+  const main = img(faces[0], `class="face-main" src="${esc(productThumbSrc(faces[0]))}" alt="${esc(p.name)}" ${/loading=/.test(attrs || '') ? '' : 'loading="lazy"'} ${attrs || ''}`);
   if (!splitPlayerName(p.name).num || faces.length < 2) return main;
   return main
     + img(faces[1], `class="face-alt" data-src="${esc(productThumbSrc(faces[1]))}" alt=""`)

@@ -30,6 +30,7 @@ if ($base !== '') {
         ['retro',       '0.8', 'weekly'],
         ['kids',        '0.7', 'weekly'],
         ['voorraad',    '0.8', 'daily'],
+        ['voetbalshirts-met-naam-en-nummer', '0.8', 'monthly'],
         ['maattabel.php', '0.5', 'monthly'],
         ['faq.php',     '0.5', 'monthly'],
     ];
