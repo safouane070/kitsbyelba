@@ -10,7 +10,7 @@
  * api/config.php), zodat er bij het laden geen verouderde code flitst.
  */
 $__kbeShip = isset($cfg['free_shipping_from']) ? (int)$cfg['free_shipping_from'] : 40;
-require_once __DIR__ . '/shop_cache.php';
+require_once __DIR__ . '/catalog_signals.php';
 $__kbePromo = kits_site_settings_defaults()['promo_banner'];
 try {
     // Elke includer zet $cfg al (config.php niet opnieuw requiren: kits_env() zou dubbel gedeclareerd worden)

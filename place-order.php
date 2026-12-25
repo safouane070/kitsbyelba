@@ -14,7 +14,7 @@ require_once __DIR__ . '/includes/cors.php';
 require_once __DIR__ . '/includes/rate_limit.php';
 require_once __DIR__ . '/includes/app_log.php';
 require_once __DIR__ . '/includes/pricing.php';
-require_once __DIR__ . '/includes/shop_cache.php';
+require_once __DIR__ . '/includes/catalog_signals.php';
 require_once __DIR__ . '/includes/product_options.php';
 kits_emit_cors_headers($cfg, true);
 header('Access-Control-Allow-Headers: Content-Type, Cookie, X-CSRF-Token');

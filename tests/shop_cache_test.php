@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/shop_cache.php';
+require_once __DIR__ . '/../includes/catalog_signals.php';
 
 test('cache: onthouden, verversen na verlopen, oude versie bij storing, en daarna pas een fout', function (): void {
     $dir = sys_get_temp_dir() . '/kbe_sc_' . uniqid();

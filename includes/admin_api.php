@@ -2,7 +2,7 @@
 // Admin AJAX-acties (X-Action header). Wordt alleen vanuit admin.php geladen,
 // na login- en CSRF-check; draait in dezelfde scope ($pdo, $cfg, $d, $act).
 if (!isset($act, $d, $pdo)) { http_response_code(403); exit; }
-require_once __DIR__ . '/shop_cache.php';
+require_once __DIR__ . '/catalog_signals.php';
 register_shutdown_function('kits_cache_expire'); // wijziging in het beheer is meteen zichtbaar in de winkel
 
     switch ($act) {

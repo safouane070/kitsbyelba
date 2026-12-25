@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/shop_cache.php';
+require_once __DIR__ . '/includes/catalog_signals.php';
 
 $eur = static fn($v) => number_format((float)$v, 2, ',', '');
 $free = (int)($cfg['free_shipping_from'] ?? 40);

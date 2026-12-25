@@ -9,7 +9,7 @@ require_once __DIR__ . '/includes/asset.php';
 if (!isset($cfg) || !is_array($cfg)) { $cfg = @include __DIR__ . '/config.php'; }
 $__base = rtrim((string)($cfg['public_site_url'] ?? 'http://localhost/kitsbyelba'), '/');
 // Hero-waaier: shirts uit images/hero/manifest.json waarvan het product nog te koop is (zie includes/hero_kits.php)
-require_once __DIR__ . '/includes/shop_cache.php';
+require_once __DIR__ . '/includes/catalog_signals.php';
 require_once __DIR__ . '/includes/hero_kits.php';
 $__heroJson = __DIR__ . '/images/hero/manifest.json';
 try { $__heroKits = kits_cached('hero', static fn() => kits_hero_kits(kits_pdo_retry((array)$cfg), $__heroJson)); }

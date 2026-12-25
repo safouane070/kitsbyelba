@@ -10,7 +10,7 @@ $promoDefaults = [
     'promoFaqAnswer'  => 'Ja! Gebruik code <strong>KITSBYELBA</strong> bij het afrekenen voor <strong>10% korting</strong> op je bestelling.',
 ];
 try {
-    require_once __DIR__ . '/../includes/shop_cache.php';
+    require_once __DIR__ . '/../includes/catalog_signals.php';
     $s = kits_cached_settings($cfg);
     $promoDefaults = [
         'promoBanner'     => $s['promo_banner'],

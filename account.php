@@ -16,7 +16,7 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/shop_cache.php';
+require_once __DIR__ . '/includes/catalog_signals.php';
 
 $user   = null;
 $orders = [];

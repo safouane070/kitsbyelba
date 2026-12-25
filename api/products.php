@@ -6,7 +6,7 @@ header('Cache-Control: public, max-age=60, stale-while-revalidate=300');
 
 $cfg = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/cors.php';
-require_once __DIR__ . '/../includes/shop_cache.php';
+require_once __DIR__ . '/../includes/catalog_signals.php';
 kits_emit_cors_headers($cfg, false);
 
 try {

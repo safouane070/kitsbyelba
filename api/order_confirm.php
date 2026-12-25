@@ -82,7 +82,7 @@ if ($sessionOrderId === '' || $sessionOrderId !== $orderId) {
     exit;
 }
 
-require_once __DIR__ . '/../includes/shop_cache.php';
+require_once __DIR__ . '/../includes/catalog_signals.php';
 try {
     $pdo  = kits_pdo_retry($cfg);
     $stmt = $pdo->prepare("UPDATE orders SET status='confirmed' WHERE order_id=? AND status='pending'");

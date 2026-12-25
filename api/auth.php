@@ -39,7 +39,7 @@ function jsonOk(array $data = []): void {
 }
 
 // ── DB ──────────────────────────────────────────────────────
-require_once __DIR__ . '/../includes/shop_cache.php';
+require_once __DIR__ . '/../includes/catalog_signals.php';
 try {
     $pdo = kits_pdo_retry($cfg);
 } catch (PDOException $e) {

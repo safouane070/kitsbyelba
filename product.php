@@ -26,7 +26,7 @@ $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
 
 if ($pdpId > 0) {
     try {
-        require_once __DIR__ . '/includes/shop_cache.php';
+        require_once __DIR__ . '/includes/catalog_signals.php';
         $row = array_column(kits_cached_products($cfg), null, 'id')[$pdpId] ?? null;
         if ($row) {
             $seoName = (string)$row['name'];
