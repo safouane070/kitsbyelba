@@ -10,10 +10,10 @@ kits_emit_cors_headers($cfg, false);
 
 $isDetail = strtolower(trim((string)($_GET['view'] ?? 'list'))) === 'detail';
 // 30 s onthouden: de hosting staat maar weinig databaseverbindingen tegelijk toe.
-$cacheDir  = sys_get_temp_dir() . '/kitsbyelba_cache';
+$cacheDir  = __DIR__ . '/../includes/cache'; // eigen map, niet via het web bereikbaar; de tijdelijke map is op gedeelde hosting niet te vertrouwen
 $cacheFile = $cacheDir . '/products_' . md5(__DIR__ . ($cfg['db_name'] ?? '')) . ($isDetail ? '_detail' : '_list') . '.json';
 $cacheAge  = is_file($cacheFile) ? time() - (int)filemtime($cacheFile) : PHP_INT_MAX;
-if ($cacheAge < 30) {
+if ($cacheAge >= 0 && $cacheAge < 30) {
     readfile($cacheFile);
     exit;
 }
@@ -61,7 +61,7 @@ try {
 } catch (Throwable $e) {
     error_log('[products] ' . $e->getMessage());
     // Database even weg: liever een lijst van hooguit een uur oud dan een lege winkel (bestellen controleert de voorraad zelf).
-    if ($cacheAge < 3600) {
+    if ($cacheAge >= 0 && $cacheAge < 3600) {
         readfile($cacheFile);
         exit;
     }
