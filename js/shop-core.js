@@ -226,11 +226,11 @@ function thumbErr(el) {
 // De voorkant wordt pas geladen als iemand erom vraagt.
 function cardPhotoHtml(p, attrs) {
   const faces = productFaces(p);
-  const img = (file, extra) => `<img ${extra} data-full="${productImgSrc(file)}" decoding="async" onerror="thumbErr(this)">`;
-  const main = img(faces[0], `class="face-main" src="${productThumbSrc(faces[0])}" alt="${esc(p.name)}" loading="lazy" ${attrs || ''}`);
+  const img = (file, extra) => `<img ${extra} data-full="${esc(productImgSrc(file))}" decoding="async" onerror="thumbErr(this)">`;
+  const main = img(faces[0], `class="face-main" src="${esc(productThumbSrc(faces[0]))}" alt="${esc(p.name)}" loading="lazy" ${attrs || ''}`);
   if (!splitPlayerName(p.name).num || faces.length < 2) return main;
   return main
-    + img(faces[1], `class="face-alt" data-src="${productThumbSrc(faces[1])}" alt=""`)
+    + img(faces[1], `class="face-alt" data-src="${esc(productThumbSrc(faces[1]))}" alt=""`)
     + `<button type="button" class="kflip" aria-pressed="false" aria-label="Voorkant van ${esc(p.name)} bekijken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 3v5h-5M4 21v-5h5"/></svg></button>`;
 }
 function loadAltFace(card) {
