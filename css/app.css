@@ -760,3 +760,5 @@ img[src*="/cut/"]{object-fit:contain!important;filter:drop-shadow(0 8px 10px rgb
 /* De foto lag over de linkerpijl heen */
 .garr{z-index:2}
 #grid.pgrid-view-list .pwish-btn{top:auto;bottom:6px;right:6px}
+/* Promotekst is één zin: niet als losse flex-stukjes afbreken */
+.announce-inner .announce-promo{display:block;text-align:center}
