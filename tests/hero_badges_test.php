@@ -94,3 +94,16 @@ test('hero: het echte manifest verwijst alleen naar bestaande afbeeldingen', fun
         assert_true(is_file(__DIR__ . '/../images/hero/' . $k['file'] . '.webp'), 'ontbreekt: ' . $k['file']);
     }
 });
+
+test('fotovolgorde: close-up zonder vrijstaande versie gaat achteraan, de rest blijft staan', function (): void {
+    $dir = sys_get_temp_dir() . '/kbe_cut_' . uniqid() . '/';
+    mkdir($dir);
+    touch($dir . 'voor.webp');
+    touch($dir . 'rug.webp');
+    $p = ['image' => 'voor.jpg', 'image2' => 'detail.jpg', 'image3' => 'rug.jpg', 'image_order' => '1,2,3'];
+    assert_eq('1,3,2', kits_photo_order($p, $dir));
+    assert_eq('3,1,2', kits_photo_order(['image_order' => '3,2,1'] + $p, $dir), 'keuze uit het beheer blijft');
+    assert_eq('1,2,3', kits_photo_order(['image' => 'a.jpg', 'image2' => 'b.jpg', 'image3' => null, 'image_order' => null], $dir), 'niets vrijstaand');
+    array_map('unlink', glob($dir . '*'));
+    rmdir($dir);
+});

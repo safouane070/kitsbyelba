@@ -49,3 +49,17 @@ function kits_apply_popular_badges(array $rows, array $popularIds): array
     unset($r);
     return $rows;
 }
+
+/**
+ * Fotovolgorde uit het beheer, met foto's zonder vrijstaande versie achteraan.
+ * Dat zijn close-ups; die mogen nooit de hoofdfoto op een kaart worden.
+ */
+function kits_photo_order(array $p, string $cutDir = __DIR__ . '/../uploads/products/cut/'): string
+{
+    $cut = $rest = [];
+    foreach (explode(',', (string)(($p['image_order'] ?? '') ?: '1,2,3')) as $n) {
+        $file = (string)($p[$n === '1' ? 'image' : 'image' . $n] ?? '');
+        if ($file !== '' && is_file($cutDir . pathinfo($file, PATHINFO_FILENAME) . '.webp')) { $cut[] = $n; } else { $rest[] = $n; }
+    }
+    return implode(',', array_merge($cut, $rest));
+}

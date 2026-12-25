@@ -26,9 +26,11 @@ try {
         ensure_products_kits_path_column($pdo);
         $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
+    require_once __DIR__ . '/../includes/catalog_signals.php';
     // Cast types so JS receives numbers, not strings
     foreach ($rows as &$r) {
         $r['id']        = (int)$r['id'];
+        $r['image_order'] = kits_photo_order($r);
         $r['price']     = (float)$r['price'];
         $r['stock']     = (int)$r['stock'];
         $r['cat_cover']   = (int)$r['cat_cover'];
@@ -41,7 +43,6 @@ try {
     }
     unset($r);
     // "Populair" volgt de echte verkoop, niet een handmatig vinkje (dat stond op bijna alles).
-    require_once __DIR__ . '/../includes/catalog_signals.php';
     $rows = kits_apply_popular_badges($rows, kits_popular_product_ids($pdo));
     echo json_encode(array_values($rows));
 } catch (Throwable $e) {
