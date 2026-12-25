@@ -662,6 +662,7 @@ function pdpShow(img, file) {
 function renderGallery(){
   const main = document.getElementById('mainImg');
   const t = document.getElementById('thumbs');
+  document.querySelectorAll('.garr, .lb-arr').forEach(b => { b.hidden = gallery.length < 2; });
   if (!gallery.length) {
     main.removeAttribute('src');
     main.alt = 'Geen afbeelding';

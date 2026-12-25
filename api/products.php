@@ -8,9 +8,17 @@ $cfg = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/../includes/cors.php';
 kits_emit_cors_headers($cfg, false);
 
+$isDetail = strtolower(trim((string)($_GET['view'] ?? 'list'))) === 'detail';
+// 30 s onthouden: de hosting staat maar weinig databaseverbindingen tegelijk toe.
+$cacheDir  = sys_get_temp_dir() . '/kitsbyelba_cache';
+$cacheFile = $cacheDir . '/products_' . md5(__DIR__ . ($cfg['db_name'] ?? '')) . ($isDetail ? '_detail' : '_list') . '.json';
+$cacheAge  = is_file($cacheFile) ? time() - (int)filemtime($cacheFile) : PHP_INT_MAX;
+if ($cacheAge < 30) {
+    readfile($cacheFile);
+    exit;
+}
+
 try {
-    $view = strtolower(trim((string)($_GET['view'] ?? 'list')));
-    $isDetail = $view === 'detail';
     $pdo = kits_pdo($cfg);
     $select = $isDetail
         ? "id, name, kit_group, variant_label, print_mode, custom_print_price, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad,
@@ -44,9 +52,19 @@ try {
     unset($r);
     // "Populair" volgt de echte verkoop, niet een handmatig vinkje (dat stond op bijna alles).
     $rows = kits_apply_popular_badges($rows, kits_popular_product_ids($pdo));
-    echo json_encode(array_values($rows));
+    $json = (string)json_encode(array_values($rows));
+    if ($rows && (is_dir($cacheDir) || @mkdir($cacheDir, 0700, true))) {
+        $tmp = $cacheFile . '.' . getmypid();
+        if (@file_put_contents($tmp, $json) !== false) { @rename($tmp, $cacheFile); }
+    }
+    echo $json;
 } catch (Throwable $e) {
     error_log('[products] ' . $e->getMessage());
+    // Database even weg: liever een lijst van hooguit een uur oud dan een lege winkel (bestellen controleert de voorraad zelf).
+    if ($cacheAge < 3600) {
+        readfile($cacheFile);
+        exit;
+    }
     http_response_code(503);
     header('Retry-After: 120');
     echo json_encode([]);

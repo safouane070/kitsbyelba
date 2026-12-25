@@ -26,7 +26,10 @@ $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
 
 if ($pdpId > 0) {
     try {
-        $pdoSeo = kits_pdo($cfg);
+        for ($try = 0; empty($pdoSeo); $try++) {
+            // Te veel verbindingen tegelijk is meestal na een fractie van een seconde voorbij.
+            try { $pdoSeo = kits_pdo($cfg); } catch (PDOException $e) { if ($try === 3) { throw $e; } usleep(200000); }
+        }
         require_once __DIR__ . '/includes/catalog_signals.php';
         $st = $pdoSeo->prepare('SELECT id, name, description, image, image2, image3, image_order, price, stock, stock_sizes, in_voorraad, fit_info, size_advice, material_info, shipping_info, care_instructions FROM products WHERE id = ? AND active = 1 LIMIT 1');
         $st->execute([$pdpId]);
