@@ -15,7 +15,7 @@ $__kbePromo = kits_site_settings_defaults()['promo_banner'];
 try {
     // Elke includer zet $cfg al (config.php niet opnieuw requiren: kits_env() zou dubbel gedeclareerd worden)
     if (isset($cfg) && is_array($cfg) && function_exists('kits_pdo')) {
-        $__kbePromo = kits_load_site_settings(kits_pdo($cfg))['promo_banner'] ?: $__kbePromo;
+        $__kbePromo = kits_load_site_settings($pdoSeo ?? $__heroPdo ?? kits_pdo($cfg)) /* hergebruik de verbinding van de pagina */['promo_banner'] ?: $__kbePromo;
     }
 } catch (Throwable $e) {
     // DB onbereikbaar → standaardtekst
