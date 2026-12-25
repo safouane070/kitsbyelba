@@ -71,6 +71,19 @@ function splitPlayerName(name) {
   return { kit: w.slice(0, i + 1).join(' '), player: w.slice(i + 1).join(' '), num: m[2] };
 }
 
+/**
+ * Foto's in de volgorde uit het beheer. Bij een spelersshirt ("… #7") staat de
+ * tweede foto (de rug met naam) vooraan.
+ */
+function productFaces(p) {
+  const map = [p.image, p.image2, p.image3];
+  let imgs = String(p.image_order || '1,2,3').split(',')
+    .map(n => map[parseInt(n, 10) - 1]).filter(Boolean);
+  if (!imgs.length) imgs = map.filter(Boolean);
+  if (splitPlayerName(p.name).num && imgs.length > 1) imgs = [imgs[1], imgs[0], ...imgs.slice(2)];
+  return imgs;
+}
+
 /** Land of club = de woorden vóór het eerste tenue-woord ("Portugal Thuistenue…" -> "Portugal", "AC Milan Special…" -> "AC Milan"). */
 const TEAM_STOP = /^(thuistenue|uittenue|derdetenue|keepertenue|zomertenue|zomershirt|special|set|hemdset|kit|wk|\d{4}|\d{2}\/\d{2})$/i;
 function detectTeam(p) {
@@ -179,4 +192,9 @@ function kitAnotherNameHref(product, line) {
   const slug = String(product.id) + '-' + String(product.name || '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
   const query = new URLSearchParams({slug, another:'1', size:String(line.size || ''), version:line.version === 'player' ? 'player' : 'fan'});
   return 'product.php?' + query.toString();
+}
+
+/** Pad van de vrijstaande versie (tools/cutout_products.py); andere bronnen ongemoeid. */
+function kitCutoutSrc(full) {
+  return /^uploads\/products\//.test(full) ? 'uploads/products/cut/' + full.split('/').pop().replace(/\.[^.]+$/, '') + '.webp?v=4' : full;
 }

@@ -460,39 +460,25 @@
 
 .cats-inner{max-width:1200px;margin:0 auto}
 
-.catcard:hover .catcard-img{transform:scale(1.06)}
+.catcard:hover .catcard-img{transform:scale(1.04)}
 
+/* hele shirt zichtbaar op een lichte tegel, naam eronder: geen verloop over de foto */
 .catcard-img{
-  position:absolute;inset:0;
-  background-size:cover;background-position:center;
-  background-color:var(--ink2);
-  transition:transform .4s cubic-bezier(.4,0,.2,1);
-}
-
-.catcard-overlay{
-  position:absolute;inset:0;
-  background:linear-gradient(to top, rgba(28,26,23,.85) 0%, rgba(28,26,23,.2) 60%, transparent 100%);
+  position:absolute;inset:14px 14px 56px;
+  background:center/contain no-repeat;
+  filter:drop-shadow(0 8px 10px rgba(24,26,23,.18));
+  transition:transform .4s var(--ease-out);
 }
 
 .catcard-label{
   position:absolute;bottom:0;left:0;right:0;
-  padding:20px 22px;
+  padding:16px 20px;
   display:flex;align-items:center;justify-content:space-between;
 }
 
-.catcard-name{
-  font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--cream);
-}
-
-.catcard-arrow{
-  width:32px;height:32px;background:var(--cream);
-  display:flex;align-items:center;justify-content:center;
-  font-size:14px;color:var(--ink);
-  transition:background .2s;flex-shrink:0;
-}
-
-.catcard:hover .catcard-arrow{background:var(--gold2)}
+.catcard-name{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink)}
+.catcard-arrow{font-size:18px;color:var(--ink);transition:transform .2s var(--ease-out)}
+.catcard:hover .catcard-arrow{transform:translateX(4px)}
 
 /* ── SHOP FILTER REDESIGN ── */
 .filter-type-tabs{

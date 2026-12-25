@@ -201,6 +201,7 @@ function productImgSrc(file) {
   return prefix + enc(s);
 }
 
+// Vrijstaande kaartfoto (tools/cutout_products.py) met terugval op thumb en volle foto.
 // Kleine kaart-thumbnail (~500px WebP in uploads/products/thumbs/) i.p.v. de volle
 // productfoto (tot 1600px). Scheelt ~86% bytes op grids/kaartjes → LCP/mobiel.
 // Externe URL's krijgen geen thumb. Fallback naar de volle foto via onerror (thumbErr).
@@ -208,14 +209,44 @@ function productThumbSrc(file) {
   const full = productImgSrc(file);
   if (!full || /^https?:\/\//i.test(full)) return full;
   const base = full.split('/').pop().replace(/\.[^.]+$/, '');
-  return 'uploads/products/thumbs/' + base + '.webp';
+  return 'uploads/products/cut/' + base + '.webp?v=4';
 }
 
 // onerror voor thumb-<img>: probeer eerst de volle foto (data-full), verberg daarna.
 function thumbErr(el) {
   const full = el.getAttribute('data-full') || '';
+  const src = el.getAttribute('src') || '';
+  // nog niet vrijstaand gemaakt (nieuwe upload): eerst de gewone thumb
+  if (src.indexOf('/cut/') !== -1) { el.src = src.replace('/cut/', '/thumbs/'); return; }
   if (full && !el.dataset.fb) { el.dataset.fb = '1'; el.src = full; return; }
   el.style.display = 'none';
+}
+
+// Kaartfoto. Spelersshirt: rug voorop, voorkant bij aanwijzen of via de draaiknop.
+// De voorkant wordt pas geladen als iemand erom vraagt.
+function cardPhotoHtml(p, attrs) {
+  const faces = productFaces(p);
+  const img = (file, extra) => `<img ${extra} data-full="${productImgSrc(file)}" decoding="async" onerror="thumbErr(this)">`;
+  const main = img(faces[0], `class="face-main" src="${productThumbSrc(faces[0])}" alt="${esc(p.name)}" loading="lazy" ${attrs || ''}`);
+  if (!splitPlayerName(p.name).num || faces.length < 2) return main;
+  return main
+    + img(faces[1], `class="face-alt" data-src="${productThumbSrc(faces[1])}" alt=""`)
+    + `<button type="button" class="kflip" aria-pressed="false" aria-label="Voorkant van ${esc(p.name)} bekijken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 3v5h-5M4 21v-5h5"/></svg></button>`;
+}
+function loadAltFace(card) {
+  const alt = card && card.querySelector('.face-alt[data-src]');
+  if (alt) { alt.src = alt.dataset.src; alt.removeAttribute('data-src'); }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('pointerover', e => loadAltFace(e.target.closest && e.target.closest('.hcard,.pcard')));
+  document.addEventListener('click', e => {
+    const btn = e.target.closest && e.target.closest('.kflip');
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    const card = btn.closest('.hcard,.pcard');
+    loadAltFace(card);
+    btn.setAttribute('aria-pressed', String(card.classList.toggle('flipped')));
+  }, true);
 }
 
 function persistCartState() {

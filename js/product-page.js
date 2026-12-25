@@ -242,7 +242,7 @@ function updatePdpPrice(){
   const { unit, badge = 0 } = pdpUnitPrice(f);
   el.textContent = eur(unit);
   const nearbyPrice = document.getElementById('pOrderPrice');
-  if (nearbyPrice) nearbyPrice.textContent = eur(unit) + ' per shirt';
+  if (nearbyPrice) nearbyPrice.textContent = unit === Number(P.price) ? '' : eur(unit) + ' per shirt';
   const printCost = document.getElementById('pPrintCost');
   if (printCost) printCost.textContent = 'Je eigen naam, nummer of allebei: ' + eur(kitPrintFee(P, CONFIG.customPrintingPrice ?? 5)) + ' extra per shirt.' + (badge > 0 ? ' Je badge kost ' + eur(badge) + ' extra.' : '');
 }
@@ -414,13 +414,7 @@ function persistCouponState(){
   }catch(_){}
 }
 
-function orderedImages(p){
-  const map = {1:p.image,2:p.image2,3:p.image3};
-  const order = String(p.image_order || '1,2,3').split(',').map(n=>parseInt(n,10)).filter(n=>[1,2,3].includes(n));
-  const imgs = order.map(n=>map[n]).filter(Boolean);
-  if(!imgs.length){ const fb=[p.image,p.image2,p.image3].filter(Boolean); return fb; }
-  return imgs;
-}
+const orderedImages = p => productFaces(p);
 
 let stockNotifySize = '';
 let stockNotifyCsrf = '';
@@ -556,7 +550,7 @@ function renderKitChoices() {
   const n = splitPlayerName(P.name);
   const members = kitFamilyMembers(P, PRODUCTS);
   const section = document.getElementById('kitChoices');
-  section.hidden = !n.player && members.length < 2;
+  section.hidden = members.length < 2; // één keuze is geen keuze
   document.getElementById('kitPlayerChoices').innerHTML = members.map(x => {
     const part = splitPlayerName(x.name);
     const label = kitVariantLabel(x);
@@ -637,7 +631,7 @@ function renderProduct(){
       ${sz}${stockLabel ? `<span class="sz-stock">${stockLabel}</span>` : ''}
     </button>
     </div>`;
-  }).join('') + (anyOut ? `<p class="sz-help">Grijs = uitverkocht. Klik zo'n maat aan &rarr; we mailen je zodra 'ie terug is.</p>` : '');
+  }).join('') + (anyOut ? `<button type="button" class="sz-help sz-more" aria-expanded="false" onclick="toggleSoldOutSizes(this)">Staat jouw maat er niet bij?</button>` : '');
   gallery = orderedImages(P);
   gi = 0;
   renderGallery();
@@ -654,6 +648,17 @@ function renderProduct(){
 
 let lightboxReturnFocus = null;
 let lightboxPreviousOverflow = '';
+// Vrijstaande versie (~50 kB i.p.v. ~400 kB); het origineel blijft in de vergroting.
+function cutoutSrc(full) {
+  return kitCutoutSrc(full);
+}
+function pdpShow(img, file) {
+  const full = productImgSrc(file);
+  const cut = cutoutSrc(full);
+  img.onerror = cut === full ? null : () => { img.onerror = null; img.src = full; };
+  if (img.getAttribute('src') !== cut) img.src = cut;
+}
+
 function renderGallery(){
   const main = document.getElementById('mainImg');
   const t = document.getElementById('thumbs');
@@ -663,20 +668,21 @@ function renderGallery(){
     t.innerHTML = '';
     return;
   }
-  main.src = productImgSrc(gallery[gi]);
+  pdpShow(main, gallery[gi]);
   main.alt = (P?.name || 'Product') + ' — afbeelding ' + (gi + 1);
   main.onclick = () => openLightbox();
   // Keep thumbnail buttons mounted so arrow navigation preserves keyboard focus.
   if (t.children.length !== gallery.length) {
-    t.innerHTML = gallery.map((g, idx) => `<button type="button" class="thumb" onclick="setImg(${idx})" aria-label="Afbeelding ${idx + 1} bekijken"><img src="${productImgSrc(g)}" alt=""></button>`).join('');
+    t.innerHTML = gallery.map((g, idx) => `<button type="button" class="thumb" onclick="setImg(${idx})" aria-label="Afbeelding ${idx + 1} bekijken"><img alt="" width="90" height="112"></button>`).join('');
   }
+  Array.from(t.querySelectorAll('img')).forEach((img, idx) => pdpShow(img, gallery[idx]));
   Array.from(t.children).forEach((button, idx) => {
     button.classList.toggle('on', idx === gi);
     button.setAttribute('aria-pressed', String(idx === gi));
   });
   const lb = document.getElementById('lightbox');
   if (lb.classList.contains('on')) {
-    document.getElementById('lbImg').src = main.src;
+    document.getElementById('lbImg').src = productImgSrc(gallery[gi]);
     document.getElementById('lbImg').alt = main.alt;
   }
 }
@@ -735,6 +741,11 @@ function handleGalleryKeydown(e){
     e.preventDefault();
     openLightbox();
   }
+}
+function toggleSoldOutSizes(btn){
+  const open = document.getElementById('sizes').classList.toggle('show-out');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Klik op een uitverkochte maat, dan mailen we je zodra die terug is' : 'Staat jouw maat er niet bij?';
 }
 function pickSize(el,s){
   if(!P) return;
@@ -1211,7 +1222,10 @@ function bindRecoCardImages(list) {
     if (!card) return;
     const cimg = card.querySelector('.cimg');
     const img = cimg && cimg.querySelector('img.reco-img');
-    const urls = orderedImages(p).filter(Boolean).map(u => productImgSrc(u)).filter(Boolean);
+    const originals = orderedImages(p).filter(Boolean).map(u => productImgSrc(u)).filter(Boolean);
+    // Eerst de vrijstaande foto van het eerste gezicht, daarna de originelen als terugval.
+    const cut = originals.length ? cutoutSrc(originals[0]) : '';
+    const urls = cut && cut !== originals[0] ? [cut, ...originals] : originals;
     if (!cimg) return;
     if (!urls.length) {
       cimg.classList.add('cimg--empty');
@@ -1233,6 +1247,7 @@ function bindRecoCardImages(list) {
     };
     img.onload = function() {
       cimg.classList.remove('cimg--empty');
+      cimg.classList.toggle('cimg--cut', this.getAttribute('src') === cut);
     };
     img.src = urls[0];
   });

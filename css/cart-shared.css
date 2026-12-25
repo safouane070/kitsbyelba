@@ -22,7 +22,7 @@
 .kbe-cart-quantity span{min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
 .kbe-cart-item-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:4px}
 .kbe-cart-link{display:inline-flex;align-items:center;min-height:44px;border:0;padding:6px 0;background:none;font:inherit;font-size:13px;line-height:1.4;color:#4e5248;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.kbe-cart-remove{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:#73766c;cursor:pointer}
+.kbe-cart-remove{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:#73766c;cursor:pointer}
 .kbe-cart-details{padding:20px 0 8px}
 .kbe-cart .ctot-row,.kbe-cart .pdp-total,.kbe-cart .pdp-discount{display:flex;justify-content:space-between;gap:16px;margin:0;padding:5px 0;font-size:14px;line-height:1.5;font-weight:400;letter-spacing:0;text-transform:none;color:#4e5248;font-variant-numeric:tabular-nums}
 .kbe-cart .cfoot,.kbe-cart .pdp-cart-foot{display:flex;flex-direction:column;flex:none;max-height:none;overflow:visible;padding:14px 24px max(16px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e6e7e0;gap:0;box-sizing:border-box}

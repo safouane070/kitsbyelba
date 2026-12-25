@@ -630,3 +630,114 @@ button,input,select,textarea{font-family:inherit}
  .page-shop .pfooter{margin-top:auto}
  .page-shop .kit-stock-guide{font-size:12px;padding:8px 0;margin-bottom:14px}
 }
+
+/* ── Eén productkaart (homepage + shop): vrijstaand shirt op een effen beige tegel ── */
+.hcard-img,.pimg-wrap{aspect-ratio:4/5;background:var(--cream2)}
+.pimg-wrap::after{content:none}
+img[src*="/cut/"]{object-fit:contain!important;filter:drop-shadow(0 8px 10px rgba(24,26,23,.18))}
+.pcard,.hcard{border-radius:var(--r)}
+.pcard .pbody,.hcard .hcard-info{padding:14px 16px 16px}
+.pcard .pname,.hcard .hcard-name{font-family:var(--font-body);font-size:15px;font-weight:600;line-height:1.4;margin:0 0 8px}
+.pcard .pprice,.hcard .hcard-price{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--ink)}
+.pcard .pfooter{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:0}
+@media(max-width:560px){
+ .pcard .pbody,.hcard .hcard-info{padding:12px}
+ .pcard .pname,.hcard .hcard-name{font-size:14px}
+ .pcard .hcard-sizes{white-space:normal;text-align:right}
+}
+
+/* ── Snelheid en vloeiendheid ── */
+#grid:empty{min-height:150vh} /* ruimte reserveren zolang de producten laden: niets verspringt */
+.pcard,.hcard{content-visibility:auto;contain-intrinsic-size:auto 440px} /* buiten beeld niet tekenen */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* ruimte voor de fotostrip op de productpagina vóór het script hem vult (geen verspringen) */
+.gallery .thumbs:empty{min-height:60px}
+@media(min-width:961px){.gallery .thumbs:empty{min-height:104px}}
+/* productpagina: alleen leverbare maten tonen; alles uitverkocht = gewoon alles laten zien */
+.info .sizes:not(.show-out):has(.sz:not(.out)) .sz-wrap:has(>.sz.out){display:none}
+.info .sizes:not(:has(.sz:not(.out))) .sz-more{display:none}
+.info .sz-more{flex-basis:100%;background:none;border:0;padding:6px 0;min-height:32px;text-align:left;font:inherit;font-size:13px;color:var(--ink2);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+/* grote foto past in het scherm, zodat maat en knop dichterbij komen */
+@media(min-width:961px){.gallery .main-img-box{aspect-ratio:auto;height:min(560px,calc(100vh - 260px));min-height:380px}
+ .info h1{font-size:28px;line-height:1.2}}
+/* ── Kop: vaste infobalk, woordmerk naast het logo, leesbaar menu ── */
+.announce-inner{animation:none;flex-wrap:wrap;justify-content:center;gap:4px 24px;white-space:normal}
+.announce-inner span{gap:24px}
+.announce-inner span:first-child::before{display:none}
+@media(max-width:760px){.announce-inner span:nth-child(n+2){display:none}}
+@media(min-width:1241px){
+ .nav-top .logo-img{height:68px}
+ .nav-top .logo-text{position:static!important;width:auto!important;height:auto!important;margin:0!important;overflow:visible!important;clip:auto!important;font-size:22px}
+ .nav-links a{font-size:13px;letter-spacing:.08em}
+ .nav-links{gap:28px}
+}
+/* sfeerbeelden kleiner: de shirts zijn de ster, niet de schermafbeeldingen */
+.social{padding-top:48px;padding-bottom:48px}
+.social-reel .social-card{max-width:220px}
+
+/* ── Rug voorop: voorkant bij aanwijzen of via de draaiknop ── */
+.hcard{position:relative}
+.hcard-img .face-alt,.pimg-wrap .face-alt{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.hcard-img img,.pimg-wrap img{transition:opacity .25s var(--ease-out)}
+/* de naam staat al op de rug; het naamlabel alleen tonen bij de voorkant */
+.face-alt~.kit-print{opacity:0}
+.hcard.flipped .face-alt[src],.pcard.flipped .face-alt[src],.hcard.flipped .kit-print,.pcard.flipped .kit-print{opacity:1}
+.hcard.flipped .face-main,.pcard.flipped .face-main{opacity:0}
+.kflip{position:absolute;right:8px;bottom:8px;z-index:3;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--ink);cursor:pointer}
+.kflip svg{width:18px;height:18px}
+@media (hover:hover){
+  .hcard:hover .face-alt[src],.pcard:hover .face-alt[src],.hcard:hover .face-alt[src]~.kit-print,.pcard:hover .face-alt[src]~.kit-print{opacity:1}
+  .hcard:hover .face-main:has(~.face-alt[src]),.pcard:hover .face-main:has(~.face-alt[src]){opacity:0}
+  .kflip{opacity:0}
+  .kflip:focus-visible{opacity:1}
+}
+.hcard:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+.hcard .pcard-link{color:inherit;text-decoration:none}
+.hcard .pcard-link::after{content:'';position:absolute;inset:0;z-index:2}
+
+/* ── Categorieblokken: het shirt vult de tegel ── */
+.catcard{aspect-ratio:1/1}
+.catcard-img{inset:10px 6px 52px;background-size:auto 128%}
+@media (max-width:760px){
+  .cats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible;padding-bottom:0}
+  .cats-grid .catcard:nth-child(n){grid-column:auto;flex:none;max-width:none;aspect-ratio:4/5}
+  .cats-grid .catcard:nth-child(5):last-child{grid-column:1 / -1;aspect-ratio:8/5}
+  .catcard-label{padding:12px 14px}
+  .catcard-name{font-size:15px}
+}
+
+/* ── Videoblok: donker vlak als rustpunt tussen de beige blokken ── */
+.social{background:var(--ink);border:0;padding-top:64px;padding-bottom:56px}
+.social::before{display:none}
+.social .section-title,.social .social-follow{color:#f7f4ec}
+.social .social-sub{color:#c9c6bc}
+.social .social-follow:hover{color:#fff}
+.social .social-card{border:0;box-shadow:none;background:#000}
+.social .social-card.land>.social-bg{display:none}
+.social .social-arrow{background:transparent;border-color:rgba(255,255,255,.3);color:#f7f4ec}
+.social .social-arrow:hover:not(:disabled){border-color:#fff}
+
+/* ── Productpagina telefoon: maatknoppen op het eerste scherm ── */
+@media (max-width:560px){
+  .gallery .main-img-box{aspect-ratio:auto;height:230px;max-height:230px}
+  .gallery .thumbs{margin-top:6px}
+  .gallery .thumb{width:44px;flex:0 0 44px}
+  .info h1{font-size:21px;line-height:1.2;margin-bottom:4px}
+  .info .price{font-size:24px;margin-bottom:4px}
+  .info .lbl-row{margin-top:10px}
+}
+
+/* Brede tegels in de tweede rij even hoog als de drie erboven */
+@media (min-width:761px){.catcard:nth-child(4):nth-last-child(2),.catcard:nth-child(5):last-child{aspect-ratio:3/2}}
+/* Liggende foto in het videoblok: zelfde formaat als de video's; tikken toont hem heel */
+.social .social-card.land>.social-fg{object-fit:cover}
+
+/* Geen opvultekst onder de categorietitel; de titel en het aantal zeggen genoeg */
+#shopHeroLede{display:none}
+
+/* Aanbevelingen: zelfde vrijstaande presentatie als de kaarten */
+.reco-track .cimg.cimg--cut{background:#f4f0ea}
+.reco-track .cimg.cimg--cut img{object-fit:contain;padding:6px}
+
+/* Tekstlinks op de telefoon: ruim genoeg om aan te tikken */
+@media (max-width:760px){a#backLink,a#kitCustomRequest,a.featured-link,a.social-follow,.pdp-trust-row a{display:inline-flex;align-items:center;min-height:40px}}

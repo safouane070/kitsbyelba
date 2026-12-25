@@ -32,10 +32,7 @@
     return prefix + s.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   }
   function thumbSrc(file) {
-    var full = imgSrc(file);
-    if (!full || /^https?:\/\//i.test(full)) return full;
-    var base = full.split('/').pop().replace(/\.[^.]+$/, '');
-    return 'uploads/products/thumbs/' + base + '.webp';
+    return kitCutoutSrc(imgSrc(file));
   }
   function load(cb) {
     if (loaded) { cb && cb(); return; }

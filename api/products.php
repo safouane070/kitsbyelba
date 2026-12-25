@@ -12,16 +12,20 @@ try {
     $view = strtolower(trim((string)($_GET['view'] ?? 'list')));
     $isDetail = $view === 'detail';
     $pdo = kits_pdo($cfg);
-    // Ensure player_price / player_stock_sizes (and other) columns exist before selecting them.
-    require_once __DIR__ . '/schema_products.php';
-    ensure_products_kits_path_column($pdo);
     $select = $isDetail
         ? "id, name, kit_group, variant_label, print_mode, custom_print_price, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad,
            kits_path, description, fit_info, size_advice, material_info, shipping_info, returns_info, personalization_policy, care_instructions"
         : "id, name, kit_group, variant_label, print_mode, custom_print_price, version, league, cat, emoji, price, player_price, badge, cat_cover, image, image2, image3, image_order, stock, stock_sizes, player_stock_sizes, in_voorraad";
-    $rows = $pdo->query(
-        "SELECT {$select} FROM products WHERE active = 1 ORDER BY sort_order, id"
-    )->fetchAll(PDO::FETCH_ASSOC);
+    $sql = "SELECT {$select} FROM products WHERE active = 1 ORDER BY sort_order, id";
+    try {
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        // Schema-controle kost ~8 information_schema-queries: alleen draaien als er echt een kolom mist.
+        if ($e->getCode() !== '42S22') throw $e;
+        require_once __DIR__ . '/schema_products.php';
+        ensure_products_kits_path_column($pdo);
+        $rows = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
     // Cast types so JS receives numbers, not strings
     foreach ($rows as &$r) {
         $r['id']        = (int)$r['id'];

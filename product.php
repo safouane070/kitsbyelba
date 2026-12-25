@@ -27,18 +27,27 @@ $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
 if ($pdpId > 0) {
     try {
         $pdoSeo = kits_pdo($cfg);
-        $st = $pdoSeo->prepare('SELECT id, name, description, image, price, stock, stock_sizes, in_voorraad FROM products WHERE id = ? AND active = 1 LIMIT 1');
+        $st = $pdoSeo->prepare('SELECT id, name, description, image, image2, image3, image_order, price, stock, stock_sizes, in_voorraad FROM products WHERE id = ? AND active = 1 LIMIT 1');
         $st->execute([$pdpId]);
         $row = $st->fetch(PDO::FETCH_ASSOC);
         if ($row) {
             $seoName = (string)$row['name'];
             $seoTitle = $seoName . ' | KitsByElbaa';
-            $plain = trim(strip_tags((string)($row['description'] ?? '')));
+            // standaard reclametekst niet tonen (zelfde regel als js/cart-shared.js)
+            $plain = trim((string)preg_replace('/Het [^.]*tenue straalt.*?vertegenwoordigen\./su', '', strip_tags((string)($row['description'] ?? ''))));
             $pdpDescFull = $plain;
             if ($plain !== '') {
                 $seoDesc = mb_strlen($plain) > 160 ? mb_substr($plain, 0, 157) . '…' : $plain;
             }
-            $img = trim(ltrim(str_replace('\\', '/', (string)($row['image'] ?? '')), '/'));
+            // Zelfde keuze als productFaces() in js/product-classify.js: spelersshirt = rug (tweede foto) eerst.
+            $slots = [1 => (string)($row['image'] ?? ''), 2 => (string)($row['image2'] ?? ''), 3 => (string)($row['image3'] ?? '')];
+            $faces = [];
+            foreach (explode(',', (string)($row['image_order'] ?: '1,2,3')) as $n) {
+                if (!empty($slots[(int)$n])) { $faces[] = $slots[(int)$n]; }
+            }
+            if (!$faces) { $faces = array_values(array_filter($slots)); }
+            $main = (preg_match('/#\s*\d{1,2}\s*$/', $seoName) && isset($faces[1])) ? $faces[1] : ($faces[0] ?? '');
+            $img = trim(ltrim(str_replace('\\', '/', $main), '/'));
             if ($img !== '') {
                 if (preg_match('#^https?://#i', $img)) {
                     $pdpImgSrc = $seoImage = $img;
@@ -47,6 +56,9 @@ if ($pdpId > 0) {
                     while (stripos($img, 'uploads/products/') === 0) { $img = substr($img, 17); }
                     $pdpImgSrc = 'uploads/products/' . implode('/', array_map('rawurlencode', explode('/', $img)));
                     if ($publicBase !== '') { $seoImage = $publicBase . '/' . $pdpImgSrc; }
+                    // Zelfde keuze als pdpShow(): vrijstaande versie als die bestaat.
+                    $cut = 'uploads/products/cut/' . pathinfo($img, PATHINFO_FILENAME) . '.webp';
+                    if (is_file(__DIR__ . '/' . $cut)) { $pdpImgSrc = $cut . '?v=4'; }
                 }
             }
             if ($publicBase !== '') {
@@ -141,11 +153,11 @@ if ($seoImage !== '') {
 <?php require_once __DIR__ . '/includes/asset.php'; ?><link rel="stylesheet" href="<?= kits_asset('css/fonts.css') ?>">
 <?php require_once __DIR__ . '/includes/asset.php'; ?>
 <link rel="stylesheet" href="<?= kits_asset('css/product.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/checkout-confirm.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/checkout-confirm.css') ?>" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="<?= kits_asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/responsive-global.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/cart-shared.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/cart-shared.css') ?>" media="print" onload="this.media='all'">
 <script defer src="<?= kits_asset('js/kbe-ios-helpers.js') ?>"></script>
 </head>
 <body<?= $pdpGone ? ' data-pdp-gone="1"' : '' ?>>
@@ -177,12 +189,12 @@ if ($seoImage !== '') {
         <h2 id="kitChoiceTitle">Kies je bedrukking</h2>
         <div id="kitPlayerChoices" class="kit-player-choices"></div>
       </section>
-      <div class="kit-print-included" id="kitPrintIncluded" hidden></div>
-      <a id="kitCustomRequest" class="kit-custom-request" hidden target="_blank" rel="noopener">Eigen naam en nummer? Vraag naar de mogelijkheden</a>
       <div class="lbl" id="versieLbl" hidden>Uitvoering van het shirt</div>
       <div class="versie-row" id="versieRow" hidden></div>
       <div class="lbl lbl-row"><span>Maat</span><button type="button" class="sg-link" onclick="document.getElementById('sizeGuideDlg').showModal()">Maattabel</button></div>
       <div class="sizes" id="sizes"></div>
+      <div class="kit-print-included" id="kitPrintIncluded" hidden></div>
+      <a id="kitCustomRequest" class="kit-custom-request" hidden target="_blank" rel="noopener">Eigen naam en nummer? Vraag naar de mogelijkheden</a>
       <div id="kidsJerseyChartPdp" class="kids-jersey-pdp" hidden>
         <div class="maten-table-wrap">
           <div class="kids-maten-banner">
@@ -253,7 +265,7 @@ if ($seoImage !== '') {
   </div>
 
   <div class="sections">
-    <section class="sec kit-info-detail"><h2>Productomschrijving</h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></section>
+    <section class="sec kit-info-detail"<?= $pdpDescFull === '' ? ' hidden' : '' ?>><h2><?= str_starts_with($pdpDescFull, 'Wassen') ? 'Wasvoorschrift' : 'Productomschrijving' ?></h2><p id="sDesc"><?= $pdpDescFull !== '' ? htmlspecialchars($pdpDescFull, ENT_QUOTES, 'UTF-8') : '—' ?></p></section>
     <section class="sec kit-info-detail"><h2>Pasvorm</h2><p id="sFit">—</p></section>
     <section class="sec kit-info-detail"><h2>Maatadvies</h2><p id="sSizeAdvice">—</p></section>
     <section class="sec kit-info-detail"><h2>Materiaal</h2><p id="sMaterial">—</p></section>

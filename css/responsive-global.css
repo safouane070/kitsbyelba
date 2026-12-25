@@ -926,3 +926,11 @@ html{scrollbar-gutter:stable}
   .nav-wish[aria-current="page"]{color:#b91c1c}
   #navLinks .nav-wish-li{display:none!important}
 }
+
+/* Telefoon: menu links, logo in het midden, zoeken en mand rechts. */
+@media (max-width: 760px) {
+  nav:not(.dash-nav) .nav-top { display: flex !important; justify-content: flex-end; min-height: 80px !important; }
+  nav:not(.dash-nav) .nav-top .nav-right { position: static !important; margin-left: auto; }
+  nav:not(.dash-nav) .nav-top .ham { position: absolute; left: max(10px, env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%); z-index: 25; }
+  nav:not(.dash-nav) .nav-top .logo { position: absolute; left: 50%; transform: translateX(-50%); flex: none !important; }
+}

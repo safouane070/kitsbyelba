@@ -145,22 +145,21 @@ const homeInStock = p => productInVoorraad(p) && homeHasImg(p);
 
 function homeStockCard(p) {
   const s = splitPlayerName(p.name);
-  const img = p.image || p.image2 || p.image3;
   const sizes = homeStockSizes(p);
   return `
-    <a class="hcard" href="${productHref(p)}">
+    <div class="hcard">
       <div class="hcard-img">
-        <img src="${productThumbSrc(img)}" data-full="${productImgSrc(img)}" alt="${esc(p.name)}" width="320" height="405" loading="lazy" decoding="async" onerror="thumbErr(this)">
+        ${cardPhotoHtml(p, 'width="320" height="405"')}
         ${kitPrintHtml(s)}
       </div>
       <div class="hcard-info">
-        <div class="hcard-name">${esc(s.kit)}</div>
+        <div class="hcard-name"><a class="pcard-link" href="${productHref(p)}">${esc(s.kit)}${s.num ? `<span class="sr-only"> ${esc(s.player)} #${esc(s.num)}</span>` : ''}</a></div>
         <div class="hcard-row">
           <span class="hcard-price">${eur(p.price)}</span>
           ${sizes.length ? `<span class="hcard-sizes">${sizes.map(esc).join(' · ')}</span>` : ''}
         </div>
       </div>
-    </a>`;
+    </div>`;
 }
 
 function renderHero() {
@@ -436,11 +435,17 @@ function setVoorraadFilter(v) {
 // Categorie-kaart: ~500px-thumbnail (net als de productgrid) i.p.v. de volle foto (was ~1,1 MB
 // voor 4 kaarten). Oudere producten zonder thumb vallen terug op de volle foto.
 function setCardBg(el, file) {
-  const thumb = productThumbSrc(file), full = productImgSrc(file);
-  const probe = new Image();
-  probe.onload = () => { el.style.backgroundImage = `url('${thumb}')`; };
-  probe.onerror = () => { el.style.backgroundImage = `url('${full}')`; };
-  probe.src = thumb;
+  // zelfde terugval als thumbErr: vrijstaand, anders thumb, anders de volle foto
+  const cut = productThumbSrc(file);
+  const tries = [cut, cut.replace('/cut/', '/thumbs/'), productImgSrc(file)];
+  const next = () => {
+    const url = tries.shift();
+    const probe = new Image();
+    probe.onload = () => { el.style.backgroundImage = `url('${url}')`; };
+    if (tries.length) probe.onerror = next;
+    probe.src = url;
+  };
+  next();
 }
 
 function populateCategoryImages() {
@@ -454,6 +459,8 @@ function populateCategoryImages() {
     } else {
       inCat = PRODUCTS.filter(p => detectProductType(p) === cat && (p.image||p.image2||p.image3));
     }
+    // 495 (Curaçao) blijft een foto op tapijt (zie SKIP in tools/cutout_products.py): niet als categorietegel.
+    inCat = inCat.filter(p => Number(p.id) !== 495);
     // Prefer an unused product so the same kit never repeats across the homepage.
     let p = inCat.find(pp => pp.cat_cover && homeUnused(pp))
          || inCat.find(homeUnused)
@@ -462,15 +469,9 @@ function populateCategoryImages() {
     // Categorie zonder eigen producten (bv. kids): kaart weg i.p.v. een lege of geleende foto. Alleen als de
     // catalogus zelf geladen is; een lege catalogus (API-storing) laat alle kaarten staan.
     if (!p && PRODUCTS.length) { const card = el.closest('.catcard'); if (card) card.remove(); return; }
-    if (cat === 'voorraad') {
-      const landscape = inCat.find(item => Number(item.id) === 504);
-      if (landscape) p = landscape;
-    }
     if (p) {
       homeMarkUsed(p);
-      if (cat === 'retro' && Number(p.id) === 500) el.style.backgroundImage = "url('images/categories/retro-landscape-v3.webp')";
-      else if (cat === 'voorraad' && Number(p.id) === 504) el.style.backgroundImage = "url('images/categories/leao-portugal-landscape-1000.webp')";
-      else setCardBg(el, p.image||p.image2||p.image3);
+      setCardBg(el, productFaces(p)[0]);
     }
   });
   // Player Version tile
@@ -664,8 +665,8 @@ function applyBannerImagesFromProducts() {
   // meerdere extensies/paden gaven onnodig veel 404’s in de console).
   // Bump ?v= whenever you replace a hero image, so cached copies refresh for everyone.
   const fixedHeroCandidates = [
-    ['images/hero-1.webp?v=3', 'images/hero-1.jpg?v=3'],
-    ['images/hero-2.webp?v=3', 'images/hero-2.jpg?v=3']
+    ['images/hero-1.webp?v=4', 'images/hero-1.jpg?v=3'],
+    ['images/hero-2.webp?v=4', 'images/hero-2.jpg?v=3']
   ];
 
   // Fallback: uploaded product images (max one unique image per slide).

@@ -93,3 +93,4 @@ unset(
   $__esc, $__cats, $__leagues, $__slug, $__label, $__lslug, $__llabel
 );
 ?>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/*product.php?*","/*shirts","/*sets","/*hemdsetjes","/*retro","/*voorraad"]},"eagerness":"moderate"}]}</script>

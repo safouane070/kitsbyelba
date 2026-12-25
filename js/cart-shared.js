@@ -30,7 +30,7 @@ function kbeCartLinesHtml(lines, products, controls) {
     const slug = String(item.id) + '-' + String(item.name || '').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
     const href = 'product.php?slug=' + encodeURIComponent(slug);
     const image = item.image || item.image2 || item.image3;
-    const picture = image ? `<img src="${esc(controls.image(image))}" alt="${esc(item.name)}" loading="lazy" decoding="async">` : '<span>Foto volgt</span>';
+    const picture = image ? `<img src="${esc(kitCutoutSrc(controls.image(image)))}" data-full="${esc(controls.image(image))}" onerror="this.onerror=null;this.src=this.dataset.full" alt="${esc(item.name)}" loading="lazy" decoding="async">` : '<span>Foto volgt</span>';
     const availableSizes = product ? kitAvailableSizes([product], item.version || 'fan') : [];
     const sizes = [...new Set([String(item.size || ''), ...availableSizes])].filter(Boolean);
     const options = sizes.map(size => `<option value="${esc(size)}"${size === String(item.size) ? ' selected' : ''}>${esc(size)}</option>`).join('');
@@ -58,7 +58,7 @@ function kbeProductDetails(product, version = 'fan') {
   const delivery = !available ? 'Deze uitvoering is momenteel uitverkocht.' : Number(product.in_voorraad) === 1 ? 'Dit shirt is op voorraad. Levering: 1–2 werkdagen.' : 'Dit shirt is een nabestelling. Levering: 7–12 werkdagen.';
   const specificShipping = clean(product.shipping_info);
   return {
-    sDesc:clean(product.description), sFit:clean(product.fit_info), sSizeAdvice:clean(product.size_advice), sMaterial:clean(product.material_info),
+    sDesc:clean(String(product.description || '').replace(/Het [^.]*tenue straalt[\s\S]*?vertegenwoordigen\./, '')), sFit:clean(product.fit_info), sSizeAdvice:clean(product.size_advice), sMaterial:clean(product.material_info),
     sShipping:available ? (specificShipping || delivery) : delivery,
     sCare:clean(product.care_instructions)
   };

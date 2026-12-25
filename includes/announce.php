@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared marquee announce bar — SINGLE source of truth.
+ * Shared announce bar (vaste regel) — SINGLE source of truth.
  * Included by index.html, shop.html, product.php, account.php (and, via
  * shop.html, every category page). Edit here → changes on every page.
  *
@@ -26,15 +26,8 @@ $__kbePromo = kits_sanitize_promo_html((string)$__kbePromo);
 <div class="announce">
   <div class="announce-inner">
     <span class="announce-promo" id="announcePromoA"><?= $__kbePromo ?></span>
-    <span>Op voorraad: 1–2 werkdagen · Nabestelling: 7–12 werkdagen</span>
     <span id="announceFreeShipA">Gratis verzending vanaf €<?= $__kbeShip ?></span>
-    <span>Betaal veilig met Tikkie</span>
-    <span>Snel antwoord via WhatsApp</span>
-    <span class="announce-promo" id="announcePromoB"><?= $__kbePromo ?></span>
     <span>Op voorraad: 1–2 werkdagen · Nabestelling: 7–12 werkdagen</span>
-    <span id="announceFreeShipB">Gratis verzending vanaf €<?= $__kbeShip ?></span>
-    <span>Betaal veilig met Tikkie</span>
-    <span>Snel antwoord via WhatsApp</span>
   </div>
 </div>
 <?php unset($__kbeShip, $__kbePromo); ?>

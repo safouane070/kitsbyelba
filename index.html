@@ -73,12 +73,12 @@ $__heroLead  = $__heroKits[array_search('3', $__heroSlots, true) ?: 0]['file'] ?
 }
 </script>
 <link rel="stylesheet" href="<?= kits_asset('css/pages-shared.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/checkout-confirm.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/checkout-confirm.css') ?>" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="<?= kits_asset('css/home.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/footer.css') ?>" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="<?= kits_asset('css/app.css') ?>">
 <link rel="stylesheet" href="<?= kits_asset('css/responsive-global.css') ?>">
-<link rel="stylesheet" href="<?= kits_asset('css/cart-shared.css') ?>">
+<link rel="stylesheet" href="<?= kits_asset('css/cart-shared.css') ?>" media="print" onload="this.media='all'">
 </head>
 <body>
 
@@ -179,7 +179,7 @@ $__social = array_values($__social);
   <div class="social-inner">
     <div class="social-head">
       <h2 class="section-title">Zo ziet het eruit</h2>
-      <p class="social-sub">Echte foto&#39;s en video&#39;s van onze shirts. Wat je ziet, is wat je krijgt.</p>
+      <p class="social-sub">Echte foto&#39;s en video&#39;s van onze shirts.</p>
       <div class="social-nav" hidden>
         <button type="button" class="social-arrow" data-dir="-1" aria-label="Vorige foto&#39;s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
         <button type="button" class="social-arrow" data-dir="1" aria-label="Volgende foto&#39;s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -233,48 +233,42 @@ $__social = array_values($__social);
     </div>
     <div class="cats-grid">
       <a class="catcard" href="shirts" title="Shirts">
-        <div class="catcard-img" id="catimg-shirts" style="background-color:#2a2a2a"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-shirts"></div>
         <div class="catcard-label">
           <span class="catcard-name">Shirts</span>
           <span class="catcard-arrow">→</span>
         </div>
       </a>
       <a class="catcard" href="sets" title="Sets">
-        <div class="catcard-img" id="catimg-sets" style="background-color:#242320"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-sets"></div>
         <div class="catcard-label">
           <span class="catcard-name">Sets</span>
           <span class="catcard-arrow">→</span>
         </div>
       </a>
       <a class="catcard" href="hemdsetjes" title="Hemdsetjes">
-        <div class="catcard-img" id="catimg-hemdsetjes" style="background-color:#20211f"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-hemdsetjes"></div>
         <div class="catcard-label">
           <span class="catcard-name">Hemdsetjes</span>
           <span class="catcard-arrow">→</span>
         </div>
       </a>
       <a class="catcard" href="retro" title="Retro">
-        <div class="catcard-img" id="catimg-retro" style="background-color:#3a2a10"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-retro"></div>
         <div class="catcard-label">
           <span class="catcard-name">Retro</span>
           <span class="catcard-arrow">→</span>
         </div>
       </a>
       <a class="catcard" href="kids" title="Kids">
-        <div class="catcard-img" id="catimg-kids" style="background-color:#2e1a1a"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-kids"></div>
         <div class="catcard-label">
           <span class="catcard-name">Kids</span>
           <span class="catcard-arrow">→</span>
         </div>
       </a>
       <a class="catcard" href="voorraad" title="Alles in deze lijst: 1–2 werkdagen. Zonder voorraad elders: 7–12 werkdagen.">
-        <div class="catcard-img" id="catimg-voorraad" style="background-color:#262320"></div>
-        <div class="catcard-overlay"></div>
+        <div class="catcard-img" id="catimg-voorraad"></div>
         <div class="catcard-label">
           <span class="catcard-name">Voorraad</span>
           <span class="catcard-arrow">→</span>
@@ -288,9 +282,8 @@ $__social = array_values($__social);
      zoekmachines (voetbalshirts, tenues, bedrukking, clubs, landen). -->
 <section class="seo-content" aria-label="Over KitsByElbaa">
   <div class="seo-content-inner">
-    <h2>Voetbalshirts en tenues kopen met naam en nummer</h2>
-    <p>Bij KitsByElbaa koop je voetbalshirts en complete tenues van clubs en landen: thuis- en uitshirts, special editions, retro-klassiekers, sets, kids-tenues en hemdsetjes. Op de productpagina zie je of je een vaste spelersbedrukking krijgt of zelf een naam en nummer kunt kiezen.</p>
-    <p>De foto bij elk shirt is het exemplaar dat je krijgt, geen stockbeeld. Het zijn replica&#39;s met dezelfde uitstraling als de officiële tenues, voor een scherpere prijs. De maten lopen van kindermaat tot 4XL.</p>
+    <h2>Voetbalshirts met naam en nummer</h2>
+    <p>Replica-shirts en tenues van clubs en landen, van kindermaat tot 4XL. Je krijgt het shirt dat op de foto staat. Op de productpagina zie je of er een spelersnaam op zit of dat je zelf kiest.</p>
   </div>
 </section>
 

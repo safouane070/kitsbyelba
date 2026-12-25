@@ -49,7 +49,7 @@ ErrorDocument 404 /404.php
 </FilesMatch>
 # Afbeeldingen → 30 dagen (niet immutable: kan zonder versie-query vervangen worden)
 <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico)$">
-    Header always set Cache-Control "public, max-age=2592000"
+    Header set Cache-Control "public, max-age=2592000"
 </FilesMatch>
 # Fonts: zelden wisselen — lang cachen (herhaalbezoeken / PageSpeed “cache lifetimes”)
 <FilesMatch "\.(woff2?|ttf|otf)$">
@@ -70,6 +70,9 @@ ErrorDocument 404 /404.php
 # Block HTTP access to PHP includes (not used for normal URLs; prevents accidental probing)
 <IfModule mod_rewrite.c>
   RewriteEngine On
+# Geen vrijstaande foto (zie tools/cutout_products.py): geef de gewone thumbnail zonder 404.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^uploads/products/cut/(.+\.webp)$ uploads/products/thumbs/$1 [L]
   # Force HTTPS (supports direct HTTPS and reverse-proxy TLS via X-Forwarded-Proto)
   RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
   RewriteCond %{HTTPS} !=on
