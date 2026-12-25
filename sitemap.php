@@ -22,7 +22,7 @@ if ($base !== '') {
     // Homepage + shop + de per-categorie landingspagina's (schone URLs uit .htaccess).
     // account.php bewust NIET: login-pagina, geen SEO-waarde (staat op noindex-niveau).
     $static = [
-        ['index.html',  '1.0', 'daily'],
+        ['',            '1.0', 'daily'],
         ['shop.html',   '0.9', 'daily'],
         ['shirts',      '0.9', 'daily'],
         ['sets',        '0.8', 'daily'],
