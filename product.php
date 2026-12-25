@@ -26,14 +26,8 @@ $pdpWaHref = $pdpWaDigits !== '' ? 'https://wa.me/' . $pdpWaDigits : '';
 
 if ($pdpId > 0) {
     try {
-        for ($try = 0; empty($pdoSeo); $try++) {
-            // Te veel verbindingen tegelijk is meestal na een fractie van een seconde voorbij.
-            try { $pdoSeo = kits_pdo($cfg); } catch (PDOException $e) { if ($try === 3) { throw $e; } usleep(200000); }
-        }
-        require_once __DIR__ . '/includes/catalog_signals.php';
-        $st = $pdoSeo->prepare('SELECT id, name, description, image, image2, image3, image_order, price, stock, stock_sizes, in_voorraad, fit_info, size_advice, material_info, shipping_info, care_instructions FROM products WHERE id = ? AND active = 1 LIMIT 1');
-        $st->execute([$pdpId]);
-        $row = $st->fetch(PDO::FETCH_ASSOC);
+        require_once __DIR__ . '/includes/shop_cache.php';
+        $row = array_column(kits_cached_products($cfg), null, 'id')[$pdpId] ?? null;
         if ($row) {
             $seoName = (string)$row['name'];
             $seoTitle = $seoName . ' | KitsByElbaa';
@@ -46,7 +40,7 @@ if ($pdpId > 0) {
             // Zelfde keuze als productFaces() in js/product-classify.js: spelersshirt = rug (tweede foto) eerst.
             $slots = [1 => (string)($row['image'] ?? ''), 2 => (string)($row['image2'] ?? ''), 3 => (string)($row['image3'] ?? '')];
             $faces = [];
-            foreach (explode(',', kits_photo_order($row)) as $n) {
+            foreach (explode(',', $row['image_order']) as $n) {
                 if (!empty($slots[(int)$n])) { $faces[] = $slots[(int)$n]; }
             }
             if (!$faces) { $faces = array_values(array_filter($slots)); }
@@ -72,7 +66,7 @@ if ($pdpId > 0) {
             }
             $seoPrice = (float)$row['price'];
             // Zelfde voorraadregel als getPdpStockState() in js/product-page.js (Fan-versie = standaard).
-            $ss = json_decode((string)($row['stock_sizes'] ?? ''), true);
+            $ss = $row['stock_sizes'];
             $pdpUnits = is_array($ss) ? array_sum(array_map(static fn($q) => max(0, (int)$q), $ss)) : max(0, (int)($row['stock'] ?? 0));
             if ($pdpUnits <= 0) { $pdpStock = ['out', 'Niet op voorraad']; }
             elseif ((int)($row['in_voorraad'] ?? 0) !== 1) { $pdpStock = ['slow', 'Nabestelling — levering 7–12 werkdagen']; }

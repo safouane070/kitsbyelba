@@ -14,6 +14,7 @@ require_once __DIR__ . '/includes/cors.php';
 require_once __DIR__ . '/includes/rate_limit.php';
 require_once __DIR__ . '/includes/app_log.php';
 require_once __DIR__ . '/includes/pricing.php';
+require_once __DIR__ . '/includes/shop_cache.php';
 require_once __DIR__ . '/includes/product_options.php';
 kits_emit_cors_headers($cfg, true);
 header('Access-Control-Allow-Headers: Content-Type, Cookie, X-CSRF-Token');
@@ -36,17 +37,6 @@ if (
     ob_end_clean();
     http_response_code(429);
     echo json_encode(['error' => 'Te veel bestellingen van dit netwerk. Probeer het later opnieuw.']);
-    exit;
-}
-
-// ===== CONNECT =====
-try {
-    $pdo = kits_pdo($cfg);
-} catch (PDOException $e) {
-    ob_end_clean();
-    kits_log('error', 'place_order_db_connect_failed', ['error' => $e->getMessage()]);
-    http_response_code(500);
-    echo json_encode(['error' => 'Dienst tijdelijk niet beschikbaar. Probeer het opnieuw.']);
     exit;
 }
 
@@ -138,6 +128,17 @@ if (!empty($_SESSION[$idemSlot]) && is_array($_SESSION[$idemSlot])) {
         echo $idemBody;
         exit;
     }
+}
+
+// ===== CONNECT (pas na alle controles; bij drukte ruim 2 s blijven proberen) =====
+try {
+    $pdo = kits_pdo_retry($cfg, 12);
+} catch (PDOException $e) {
+    ob_end_clean();
+    kits_log('error', 'place_order_db_connect_failed', ['error' => $e->getMessage()]);
+    http_response_code(500);
+    echo json_encode(['error' => 'Dienst tijdelijk niet beschikbaar. Probeer het opnieuw.']);
+    exit;
 }
 
 // ===== PRICES FROM DB (never trust client prices) =====
@@ -257,6 +258,10 @@ $orderId = "KD-" . random_int(100000, 999999);
 
 try {
     $pdo->beginTransaction();
+
+    // Alle shirts eerst in vaste volgorde vergrendelen: anders blokkeren twee klanten met dezelfde shirts elkaar.
+    $lockIds = array_values(array_unique(array_map(static fn($i) => (int)($i['id'] ?? $i['product_id'] ?? 0), $data['items'])));
+    $pdo->prepare('SELECT id FROM products WHERE id IN (' . implode(',', array_fill(0, count($lockIds), '?')) . ') ORDER BY id FOR UPDATE')->execute($lockIds);
 
     // Check and deduct stock (FOR UPDATE locks rows — prevents overselling)
     $stockStmt       = $pdo->prepare("SELECT stock, stock_sizes, player_stock_sizes, name FROM products WHERE id=? FOR UPDATE");
@@ -414,6 +419,9 @@ try {
     }
 
     $pdo->commit();
+    kits_cache_expire(); // winkel toont meteen de nieuwe voorraad
+    // Verbinding vrijgeven vóór de mail: die kan seconden duren, en andere klanten hebben de verbinding nodig.
+    $priceStmt = $cpStmt = $stockStmt = $stockUpdateStmt = $sizeUpdateStmt = $playerSizeUpdateStmt = $stmt = $itemStmt = $pdo = null;
 
     // Onthoud welk order deze sessie zojuist plaatste, zodat alleen deze klant
     // 'm later via api/order_confirm.php op 'confirmed' kan zetten (geen IDOR).

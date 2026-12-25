@@ -82,8 +82,9 @@ if ($sessionOrderId === '' || $sessionOrderId !== $orderId) {
     exit;
 }
 
+require_once __DIR__ . '/../includes/shop_cache.php';
 try {
-    $pdo  = kits_pdo($cfg);
+    $pdo  = kits_pdo_retry($cfg);
     $stmt = $pdo->prepare("UPDATE orders SET status='confirmed' WHERE order_id=? AND status='pending'");
     $stmt->execute([$orderId]);
     $changed = $stmt->rowCount() > 0;

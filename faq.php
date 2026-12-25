@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/site_settings.php';
+require_once __DIR__ . '/includes/shop_cache.php';
 
 $eur = static fn($v) => number_format((float)$v, 2, ',', '');
 $free = (int)($cfg['free_shipping_from'] ?? 40);
@@ -9,7 +9,7 @@ $free = (int)($cfg['free_shipping_from'] ?? 40);
 // Kortingsantwoord komt uit de admin-instellingen (zelfde bron als de announce-balk)
 $promoFaq = kits_site_settings_defaults()['promo_faq_answer'];
 try {
-    $promoFaq = kits_load_site_settings(kits_pdo($cfg))['promo_faq_answer'] ?: $promoFaq;
+    $promoFaq = kits_cached_settings($cfg)['promo_faq_answer'] ?: $promoFaq;
 } catch (Throwable $e) {
     // DB onbereikbaar → standaardtekst
 }

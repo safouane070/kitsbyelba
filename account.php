@@ -16,16 +16,14 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 
 $cfg = require __DIR__ . '/config.php';
-require_once __DIR__ . '/includes/site_settings.php';
+require_once __DIR__ . '/includes/shop_cache.php';
 
 $user   = null;
 $orders = [];
 $pdo    = null;
-$promoBannerHtml = kits_site_settings_defaults()['promo_banner'];
 
 try {
-    $pdo = kits_pdo($cfg);
-    $promoBannerHtml = kits_load_site_settings($pdo)['promo_banner'];
+    if (!empty($_SESSION['user_id'])) { $pdo = kits_pdo_retry($cfg); }
 } catch (PDOException $e) { /* handled below */ }
 
 if (!empty($_SESSION['user_id']) && $pdo) {

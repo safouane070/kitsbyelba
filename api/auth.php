@@ -39,8 +39,9 @@ function jsonOk(array $data = []): void {
 }
 
 // ── DB ──────────────────────────────────────────────────────
+require_once __DIR__ . '/../includes/shop_cache.php';
 try {
-    $pdo = kits_pdo($cfg);
+    $pdo = kits_pdo_retry($cfg);
 } catch (PDOException $e) {
     kits_log('error', 'auth_db_connect_failed', ['error' => $e->getMessage()]);
     jsonError('Geen verbinding met de database. Probeer het later opnieuw.', 500);
